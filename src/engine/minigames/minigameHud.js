@@ -38,6 +38,7 @@ export class MinigameHud {
       continue: 'Pokračovat',
       resultHits: 'Zásahy: {hit} z {total} · {percent} % (cíl {target} %)',
       instructions: 'Klikni, klepni nebo zmáčkni klávesu pro útok!',
+      action: '', // addAction's button (a game's own label, D50)
     };
     // Labels from the story override the defaults only with text (a typo must not break the HUD).
     for (const [name, value] of Object.entries(options.labels ?? {})) {
@@ -209,6 +210,27 @@ export class MinigameHud {
   /** Screen px from the top that the top bar covers; games keep key action below it (D15). */
   coveredTop() {
     return this.el.querySelector('.mg-topbar').getBoundingClientRect().bottom;
+  }
+
+  /** Screen px from the left where the top bar starts (its safe-area inset included): the třezalka's dawn bar lines up. */
+  coveredLeft() {
+    return this.el.querySelector('.mg-topbar').getBoundingClientRect().left;
+  }
+
+  /** A big action button at the bottom right (the třezalka's Čenichej, D50), its text the `action` label. Pressed on
+   *  pointerdown (the canvas never gets that pointer, so it never steers) and by an assistive technology's click without
+   *  a press; a mouse press doesn't focus it (as the top bar's buttons). Hidden under the skip menu and the result (CSS:
+   *  it comes after them); removed with the HUD. */
+  addAction(onPress) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mg-action control-button';
+    button.textContent = this.labels.action;
+    button.addEventListener('pointerdown', (event) => { if (event.button === 0) onPress(); });
+    button.addEventListener('mousedown', (event) => event.preventDefault());
+    button.addEventListener('click', (event) => { if (event.detail === 0) onPress(); });
+    this.el.appendChild(button);
+    return button;
   }
 
   setInstructions(text) {

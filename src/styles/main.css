@@ -46,6 +46,11 @@ button {
   display: block;
   width: 100%;
   height: 100%;
+  /* Every scene's canvas: a held, moving finger is the třezalka's steering, never a pan, a pinch or iOS's long-press
+     menu (D50; Pixi's EventSystem sets touch-action: none too). */
+  touch-action: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .glass-panel {
@@ -523,6 +528,34 @@ button {
   white-space: nowrap;
 }
 
+/* The třezalka's Čenichej (D50): a big round button at the bottom right, its recharge a conic fill (--charge 0–1). */
+.mg-action {
+  position: absolute;
+  right: clamp(0.75rem, 2vw, 1.5rem);
+  bottom: clamp(1rem, 4vh, 2.5rem);
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0 0.9rem;
+  font-size: 1rem;
+  white-space: nowrap;
+  touch-action: manipulation; /* a mashing child never double-tap-zooms (iOS) */
+  background: conic-gradient(rgba(242, 201, 120, 0.42) calc(var(--charge, 1) * 360deg), rgba(19, 16, 14, 0.62) 0);
+}
+
+/* Its recharge fill stays under the buttons' hover and focus look (a stuck hover on a phone too). */
+.mg-action.control-button:is(:hover, :focus-visible):not(:disabled) {
+  background: conic-gradient(rgba(242, 201, 120, 0.42) calc(var(--charge, 1) * 360deg), rgba(242, 201, 120, 0.18) 0);
+}
+
+.mg-action.cooling {
+  opacity: 0.55;
+}
+
+.mg-skip-menu:not(.hidden) ~ .mg-action,
+.mg-result:not(.hidden) ~ .mg-action {
+  display: none;
+}
+
 /* ================================================ End card and main menu === */
 
 #game-root.end-open #dialogue-panel,
@@ -851,6 +884,17 @@ button {
   .mg-help-close {
     min-height: 2.6rem;
     padding: 0.4rem 1rem;
+  }
+
+  .mg-action {
+    right: max(0.5rem, env(safe-area-inset-right));
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  /* Centred, the pill would overlap Čenichej (D50): at the left while the button shows. */
+  .minigame-hud:has(.mg-action) .mg-instructions {
+    left: max(0.5rem, env(safe-area-inset-left));
+    transform: none;
   }
 }
 

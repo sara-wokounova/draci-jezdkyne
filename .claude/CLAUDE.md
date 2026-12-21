@@ -5,8 +5,9 @@ Plain JavaScript + Vite, rendered with PixiJS, deployed to GitHub Pages.
 
 - Live: https://sara-wokounova.github.io/draci-jezdkyne/
 - Repo: `git@github.com:sara-wokounova/draci-jezdkyne.git`, branch `main`
-- Status: early development. Story is partially written; four minigames exist: the beaver battle, the badger rescue
-  (D45) and the wisent's song (D46) in the story, the víly's ditch (D47) on the play-test page only so far.
+- Status: early development. Story is partially written; five minigames exist: the beaver battle, the badger rescue
+  (D45), the wisent's song (D46) and the night search for the silver St John's wort (D50, D51; placeholder art until its
+  run B) in the story, the víly's ditch (D47, D49) on the play-test page only so far.
 
 More docs in this directory (keep them current):
 
@@ -52,13 +53,17 @@ node tests/browser/ditch.test.mjs <base url>   # the víly's ditch on the play-t
 node tests/mutate/ditchRules.mutate.mjs        # fail-before for its rules and isoGrid tests (D47; MUTATE_TMP)
 node tests/mutate/ditchBrowser.mutate.mjs      # fail-before for its browser checks (D47; its own Vite on PORT, MUTATE_TMP)
 node scripts/cropDitchSprites.mjs              # its 32 sprites from art/minigames/vily-ditch/ (D47; prints the numbers for ditchRules.js)
+node tests/browser/herb.test.mjs <base url>    # the night search (třezalka) on the play-test page (D50)
+node tests/browser/herbStory.test.mjs <base url>   # the night search in the story (D51: the lose screen, the give-up, the vědma)
+node tests/mutate/herbRules.mutate.mjs         # fail-before for its rules test (D50; HERB_BANDS=0 runs; BANDS=1 the band one; MUTATE_TMP)
+node tests/mutate/herbBrowser.mutate.mjs       # fail-before for its browser checks (D50, D51; its own Vite on PORT, MUTATE_TMP)
                                                 # (npm test also runs tests/cropBadgerSprites.test.mjs and
                                                 # tests/cropDitchSprites.test.mjs: their art/ guards)
 ```
 
 `npm test` (D38) runs `tests/storyflow.test.mjs`, `tests/autosave.test.mjs`, `tests/story.test.mjs`,
-`tests/act2a.test.mjs` (Act 2a's calendar and text rules, D40; the badger rescue's minigame paths and cub count, D45; the wisent song's, D46), `tests/badgerRules.test.mjs` (the badger rescue's rules
-and balance, D42), `tests/zubrRules.test.mjs` (the wisent song's rules, lyric and balance, D46), `tests/isoGrid.test.mjs` (the isometric projection, D47), `tests/ditchRules.test.mjs` (the víly's ditch's rules and its art's tables, generator, hit-testing and balance, D47), `tests/cropBadgerSprites.test.mjs` and `tests/cropDitchSprites.test.mjs` (those scripts' `art/` guards, D42, D47; their fake repos in the same temp folder) and `tests/story-history.test.mjs` (needs git; its synthetic repos live in the system temp folder, or `STORY_TEST_TMP`: run it
+`tests/act2a.test.mjs` (Act 2a's calendar and text rules, D40; the badger rescue's minigame paths and cub count, D45; the wisent song's, D46; the night search's and the vědma's welcome, D51), `tests/badgerRules.test.mjs` (the badger rescue's rules
+and balance, D42), `tests/zubrRules.test.mjs` (the wisent song's rules, lyric and balance, D46), `tests/isoGrid.test.mjs` (the isometric projection, D47), `tests/ditchRules.test.mjs` (the víly's ditch's rules and its art's tables, generator, hit-testing and balance, D47), `tests/herbRules.test.mjs` (the night search's rules, generator, trees, facing and balance, D50; ~1 minute, `HERB_BANDS=0` skips the balance bands), `tests/cropBadgerSprites.test.mjs` and `tests/cropDitchSprites.test.mjs` (those scripts' `art/` guards, D42, D47; their fake repos in the same temp folder) and `tests/story-history.test.mjs` (needs git; its synthetic repos live in the system temp folder, or `STORY_TEST_TMP`: run it
 locally as `STORY_TEST_TMP=C:/tmp/claude/story-test-tmp npm test` in Git Bash (forward slashes: bash eats backslashes),
 `$env:STORY_TEST_TMP='C:\tmp\claude\story-test-tmp'; npm test` in PowerShell, the temp-folder rule); a failure stops the deploy. No linter. Most Playwright check scripts (and the node checks for the sprite scripts, the music and the
 sound-effect files, which need ffmpeg) still live outside the repo (see the Tests section of workflow.md; moving them
@@ -74,13 +79,14 @@ index.html                 DOM shell: #pixi-host canvas, #top-controls (← Back
                            Nová hra confirmation, Nastavení, Galerie);
                            #rotate-hint (portrait phones, outside #game-root); links public/manifest.webmanifest
 playtest.html              the play-test page (D33): #pixi-host, the slider panel #pt-panel (#pt-switch: Bobři / Jezevčata /
-                           Zubr / Strouha, D42, D46, D47; #pt-level, the level select; #pt-rows, the ditch's rows;
+                           Zubr / Strouha / Třezalka, D42, D46, D47, D50; #pt-level, the level select; #pt-rows, the ditch's rows;
                            #pt-latency; #pt-new "Jiná louka" and #pt-meadow, the ditch's), #rotate-hint; no manifest
 playtest/index.html        …/playtest/ (the address handed out): a redirect to ../playtest.html keeping the query
 src/main.js                wires DOM elements → startVisualNovel()
 src/playtest.js            the play-test page: `?game=jezevci` the badger rescue (14 sliders, no field= in its link,
                            D42), `?game=strouha` the víly's ditch (7 sliders, the level select, the "Řádků" select `rows=`, the meadow's
-                           `seed=`; its floors hook `GAME.floors` keeps the trap window honest; D47), `?game=zubr` the wisent song (9 sliders, the level select `level=`: per-level sliders
+                           `seed=`; its floors hook `GAME.floors` keeps the trap window honest; D47), `?game=trezalka` the night search (9 sliders, the level
+                           select; its floors hook shows the values its normalize plays, also after a level change; D50), `?game=zubr` the wisent song (9 sliders, the level select `level=`: per-level sliders
                            jump to the level's defaults; the audio latency line; no music; D46), else the beavers: 15 sliders (beavers, goal, flights, each dragon's speeds, Anna's thorn),
                            the URL as its only state (+ field=WxH in the copied link), one round per "Hrát", the panel
                            inert 500 ms after it; the game's saved volumes read, never written; window.__vn (the test
@@ -170,9 +176,19 @@ src/engine/
                            the dragons' fly-through (their frames on pinned anchors; vector placeholders when they fail), the controls (three dragon
                            tiles, Zasypat); taps and keys queued and handled in the tick's backstop on the round's own
                            clock (the start guard, the hold, the pauses); lastMeadowInfo; HUD_TEXTS
+    herbRules.js           the night search's rules, pure (D50): DEFAULTS, RANGES, normalize (the floors that keep every
+                           config winnable), the generator (five rules, the mirrored constructed fallback), placeTrees,
+                           the round (createState, step, advance: the flight, the sniff, finds, the daze and the wisp's
+                           move, dawn), searched glades, glintAlpha / lightAlpha / gladeAlpha / heat, facing, hudView
+    herbSearch.js          the night search in Pixi (D50): the isometric forest round the dragon (isoGrid.js; the camera an
+                           offset, the floor, the trees by depth fading in front of the light), the night overlay (one
+                           radial texture + four rectangles, tinted; the dawn), the moonlit copies, herbs, glints, wisps,
+                           the dragon over its shadow, the sniff arrow, the dawn bar; the held pointer's four rules
+                           every frame, the keys, Čenichej (hud.addAction); placeholders while art is missing; HUD_TEXTS
     minigameHud.js         DOM overlay: title, score, skip menu, result dialog (Czech labels; the hits line; its
                            Pokračovat behind guardTaps; the top bar hidden under it, D33); a game's "Jak hrát" card and its
-                           "?" button (setHelp / openHelp / closeHelp / helpOpen, D49)
+                           "?" button (setHelp / openHelp / closeHelp / helpOpen, D49); addAction, a big action button
+                           (the třezalka's Čenichej, D50)
     dragonAttack.js        the "Dračí nálet na bobry" minigame (all tunables in DEFAULTS, exported for the play-test page
                            and badgerRescue.js, which also imports NOT_ATTACK_KEYS, loadStrip, showFrame, tryLoadTexture,
                            soundEntry and createDragonGraphic, D42;
@@ -190,8 +206,9 @@ public/story/story-v2.json the story's main file (fetched at runtime, not bundle
                            them characters.json and compatibility.json (movedScenes, D39);
                            public/story/story.json is the old story, frozen for cached old tabs (never edited)
 tests/                     the node checks (npm test, D38); tests/browser/ (Playwright, D42: badger.test.mjs,
-                           badgerStory.test.mjs, zubr.test.mjs, zubrStory.test.mjs, ditch.test.mjs with ditchLayouts.mjs) and tests/mutate/
-                           (fail-before runners sharing runMutations.mjs, D42, D45, D47); the rest of the Playwright suite
+                           badgerStory.test.mjs, zubr.test.mjs, zubrStory.test.mjs, ditch.test.mjs with ditchLayouts.mjs, herb.test.mjs,
+                           herbStory.test.mjs) and tests/mutate/ (fail-before runners sharing runMutations.mjs, D42, D45, D47,
+                           D50); the rest of the Playwright suite
                            still in C:\tmp\claude
 public/assets/             backgrounds/, characters/<id>/<id>_<pose>.png, minigames/dragon-attack/, minigames/badger-rescue/,
                            minigames/vily-ditch/ (D47),
@@ -395,6 +412,12 @@ Good to know: conditions inside a scene see that scene's own changes (its `set`/
   víla aspect also moves `VILA_MAX` (its node check, workflow.md). The alternatives Sára can swap in are on the review
   page, `C:\tmp\claude\stepb\review\` (scratch). The grid's place is `LAYOUT`, never bent to a painting: a
   picture that doesn't fit it is regenerated.
+- The night search for the silver St John's wort (D50): no art yet (run A): every picture a placeholder drawn in Pixi
+  (the floor a flat colour, vector trees drawn once per variant into a texture, glades, the herb and the vector dragon) and every `DEFAULTS.assets` path
+  `null`; the night, the lights, the wisps, the arrow and the dawn bar are procedural for good. Run B makes the plan's
+  list (`C:\tmp\claude\plans\trezalka.md`, Art: the floor tile, four trees padded into 110 × 150 cells, four glades,
+  the herb, the dragon's front and back 6-frame strips with Soňa, the front set built on the ditch's Bezzubka) after
+  Sára's gate 1 (the floor, a tree, a glade and a test frame of the shared dragon, `C:\tmp\claude\trezalka-art\gate1.html`).
 - The wisent song (D46) needs no new art: `mountain_meadow.png`, `zubr_neutral.png` (its painted misty eyes; the eye and
   nostril points are config, checked on the file by `tests/zubrRules.test.mjs`: a re-exported wisent fails it until
   they are measured again), Róza's story poses (unflipped: they face left) and Bezzubka's fly strip; the stars, the mist,

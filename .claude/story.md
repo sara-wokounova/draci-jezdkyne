@@ -152,7 +152,8 @@ a2_kam: "Do hlubokého lesa" → location les:  les_sona (first: sets sona; prom
                                                └─ failure → hory_zubr_prohra (no line, the dazed wisent): retry → the
                                                   minigame | "Odletět a vrátit se později." (giveUp, zubr_prohra) → a2_cesta
                                              (back after giving up: hory_zubr shows its lines 14–17 instead of 0–13)
-        "Za vědmou"  (sona)     → vedma_01 (vedma, haj_znam; blame → vedma_zlost | understand → vedma_pochopeni,
+        "Za vědmou"  (sona)     → vedma_vitani (after a night given up the warm welcome, D51; else passed through) →
+                                  vedma_01 (vedma, haj_znam; blame → vedma_zlost | understand → vedma_pochopeni,
                                   vedma_pratele) → vedma_voda
         "Do háje"  (haj_znam)   → haj_lisky (the fox family, free, D41) → haj_01 (haj) → haj_otazka ⇄ haj_nebe / haj_zeme (hlas) / haj_nav (studanka), two of three
                                   → haj_konec
@@ -160,7 +161,10 @@ a2_kam: "Do hlubokého lesa" → location les:  les_sona (first: sets sona; prom
 every action costs a half-day (pul) and returns to a2_cesta:
   pul 6 → a2_vecer3 → a2_unos (Bezzubka taken) → a2_konec (the dead end until Act 2b)
   the day Soňa was promised help ends → a2_noc (noc, +1 half-day: the morning slept away) → a2_noc_bludicky? →
-                                        a2_noc_trezalka (amulet)
+                                        a2_noc_hledani [minigame, D50/D51: the night search]
+                                          ├─ victory → a2_noc_trezalka (amulet)
+                                          └─ failure → a2_noc_prohra (no line): retry → the minigame |
+                                             "Draci už nemůžou. Soňa hledá dál pěšky." (noc_prohra) → a2_noc_rano → a2_cesta
   day 2 starts → a2_rano2 → a2_hejkal (haj_znam, free);  day 3 starts → a2_rano3
 ```
 
@@ -220,7 +224,12 @@ meadow, a "Jak hrát" card: "Strouha pro víly", a ditch dug from the
   meadow's soggiest edge down to the brook on a generated isometric meadow, each dragon clearing one kind of obstacle) is built on the
   play-test page (`…/playtest/?game=strouha`) with its art (the background D for now, Sára wants a better one; the objects,
   the víla and the dragons with their riders made 2026-11-19); its story wiring in `reka_vily` with the Fable texts (step 2) not yet. The search
-  from the dragon's back not yet. Flagged for Sára in the wisent's texts: `hory_zubr_pomoc` line 1's "chvilku" and the
+  from the dragon's back (D50, D51: "Stříbrná třezalka", Soňa's night search in `a2_noc`, a free flight over an isometric
+  night forest, three sprigs before dawn, will-o'-the-wisps that daze the dragon, Čenichej's arrow) is built with
+  placeholder art and wired into the story (run A, 2026-12-21: the game, its play-test page `…/playtest/?game=trezalka`,
+  `a2_noc`'s and `a2_noc_bludicky`'s lines edited in place, the lose screen, the night given up `a2_noc_rano` (Soňa
+  sends the girls home and searches on alone, Sára's "varianta A"), the vědma's warm welcome `vedma_vitani`; all texts by
+  the Fable agent, approved in the plan); its art (run B) after Sára's gate 1, its sounds after her picks. Flagged for Sára in the wisent's texts: `hory_zubr_pomoc` line 1's "chvilku" and the
   wisent's own herd (lines 4, 15, pomoc 5 and 8), near the song.
 - Dragons: Róza rides Bezzubka, Emma Běska, Anna Buřinoha (Sára, 2026-11-15).
 - Lunch branch ends with the flooded town (bad ending). Its end-card text was
@@ -236,7 +245,7 @@ meadow, a "Jak hrát" card: "Strouha pro víly", a ditch dug from the
   `beaver_after_battle_win_*`, lose. The minigame `beaver_battle` plays `battle`: battle_01 then
   battle_02, looped as one file (D25); a retry continues it where the last attempt stopped, a new
   game starts it over (D26).
-- Act 2a music (D36; since D40 by scene): `vedma_hut` (vedma_*), `night_forest` (a2_noc*), `vily_magic` (reka_vily*,
+- Act 2a music (D36; since D40 by scene): `vedma_hut` (vedma_* and vedma_vitani), `night_forest` (a2_noc*: since D51 also the night search, its lose screen and a2_noc_rano, one track through every retry), `vily_magic` (reka_vily*,
   wordless women's voices), `playful` (a2_liska, a2_hejkal from its first line, haj_lisky), `tesak_lair`
   (hory_doupe_vejce), `sacred_grove` (haj_*, a wordless choir), `danger` (a2_unos, a2_konec: Bezzubka taken),
   `village_day` (a2_vecer3, a2_odpocinek: the gord), `zachrana` (the badger rescue and its lose screen,

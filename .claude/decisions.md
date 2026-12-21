@@ -1601,3 +1601,124 @@ estimated; 4-row meadows fall back often on Normální and Těžká (the page sa
 phone the far corner's centre lies under the HUD's bar (it stays tappable lower down and by keys; a question for Sára).
 The card's texts are Fable's drafts for Sára to rewrite. Old play-test links keep their own values (Sára's link of
 2026-12-21 plays trap [2, 6] at 9 × 5, 7.5 % fallbacks); a seed now gives another meadow.
+
+## D50 — The night search for the silver St John's wort ("Stříbrná třezalka"): a free flight over an isometric forest (2026-12-21) — Accepted
+Decision:
+- A fifth minigame, `herbSearch` (Soňa's night search in `a2_noc`, story.md: "the search from the dragon's back"), Sára's
+  variant B (a free flight; C, a tracking game, is for the fawn later), planned in `C:\tmp\claude\plans\trezalka.md`
+  (32 disprover rounds, her answers of 2026-11-18). Built in two runs like the ditch (D47): run A (this entry and D51)
+  everything with placeholders, plus art gate 1; run B the art (the floor, four trees, four glades, the herb, the
+  dragon's two 6-frame sets with Soňa) after Sára's gate.
+- The rules (`herbRules.js`, pure): a 3200 × 1800 ground px forest seen **isometrically** (Sára: "isometric … as well",
+  saving code and art across the games), through the víly ditch's `isoGrid.js` unchanged (`createIso({ tileW: √2, top: 0 })`:
+  x = (x − y)/√2, y = (x + y)/(2√2); the camera an offset on the world containers). 16 clearings (Soňa's fire on the start
+  in the middle), three herbs (Sára: "tři snítky"), wisps (Lehká 4, Normální 6, Těžká 8) that glow like a glint from afar,
+  drift and turn greenish gold within 0.75 × `glintRange`; flying within `wispHit` 40 of one dazes the dragon for `daze` s
+  (1.2 / 1.6 / 2.0; Sára: "ne moc dlouho"): 1.2 confused loops (their centre kept inside the world), input ignored, then
+  immune for `immune` 1 s and until it was once 2 × `wispHit` from every wisp; the wisp giggles off to a free clearing out
+  of sight from anywhere on the loop (`glintRange` + its drift + 2 × the loop's radius) and 500 from every unfound herb
+  (else the farthest free one); the loop starts at its point nearest the dragon. Čenichej shows an arrow to the nearest unfound
+  herb for `sniff.show` 1 s, then recharges for `sniff.cooldown` 7 / 10 / 15 s from the press (not while dazed or after
+  the decision). The shadow within `pickRadius` 48 of a herb finds it; three before dawn (`time` 64 / 45 / 37 s) wins,
+  the last burst held 1.2 s; dawn loses, held 1.8 s and then until 1.5 s pass without a tap, click or key (at most 15 s
+  after the dawn: D46's quiet end, so a child tapping on through the dawn never lands on the lose screen's choices,
+  whose give-up costs the amulets for good, D51). `state.searched`: a glade whose centre came within `lightRadius` of
+  the shadow on any step loses its moonlit copy (`gladeAlpha` = 0.3 × the fade over `gladeRange` 380–400, 0 in the
+  light). `advance()` splits a frame into steps of at most 1/60 s and returns every step's events (the sniff press to the
+  first step only). The facing (`facing()`): four diagonals from the screen velocity, kept while hovering or dazed and
+  until the angle is 15° outside its quadrant; on an edge the old facing's other half.
+- The generator (seeded, counted, never timed; at most 2000 candidates, a constructed fallback mirrored by the seed): the
+  clearings 380 apart and 160 inside, the herbs 700 from the start and each other, the shortest tour through them 3000–3600
+  on every level (the comparable difficulty), the wisps 450 from the start, at least 1 / 2 / 3 of them within 220 of a
+  shortest tour. `normalize` clamps every value into its range and against each other so no config is unwinnable
+  (`accel` ≥ 3 × `speed`, `glintRange` ≥ `lightRadius`, `gladeRange` ≥ `lightRadius` + 80, `time` ≥ max(30, 1.3 × 3600 /
+  `speed` + `wispsOnWay` × (`daze` + `immune`) + 3)); the tour window and the distances are fixed (not config). The trees
+  (decoration, `placeTrees`): a jittered grid, never on a clearing and never in front of a herb-sized box at every
+  clearing's centre (the same at every clearing, so the gaps don't tell where the herbs are); the old linden at the
+  start's back rim. A new forest every round (Sára's default: a retry in a known forest is won by flying straight there).
+- The game (`herbSearch.js`): the view at least 800 × 600 game px (scale = min(h / 600, w / 800)), the camera centring the
+  shadow under the HUD bar, unclamped (its daze loop's centre while dazed, eased over 0.2 s), a dark frame beyond the
+  world. The night: one radial texture (the soft light hole, 0.88 in the band, opaque beyond `gladeRange`) and four
+  rectangles round it in one container, tinted navy, lightening to the sky before dawn in the round's last 20 %, rose
+  and fading to 0.15 (an `AlphaFilter`, only then) at a loss. Above it the moonlit copies, the herbs (in the light only),
+  the shadow and the target ring on the ground, the dragon 48 game px above its shadow (0.55 while a lit herb's sprite is
+  over its core), the sparkles, the glints, the wisps, the bursts, the sniff arrow (from the body, starting outside the
+  stay box and the stay ellipse, blue far to orange-red near) and the dawn bar (moon to sun, under the bar at its left).
+  The trees in front of the shadow over the light's box fade to 0.35 over 0.15 s.
+- The control (Sára: "podržíš prst a drak letí k němu", "i podpora pro klávesnici"): the held pointer's point read every
+  frame: (1) within the snap radius (max(30 game px, 22 CSS px)) of a lit herb's sprite, at the press or when the finger
+  arrives: the herb, latched; (2) on the dragon (a 120 × 70 box round the body, or the ground point within 48 of the
+  shadow): stay; (3) only at the press, a glint or a wisp's glow (alpha ≥ 0.5), else a moonlit glade's copy (fade ≥ 0.5):
+  that light's ground point, latched while the finger stays within the snap radius (a wisp's latch ends at the daze);
+  (4) otherwise the finger's screen vector from the drawn body turned into a ground vector from the shadow (a finger
+  held to the body's right flies straight right, at the screen's edge too). Let go, a snapped target is kept, a stay
+  hovers, a free one becomes the point it mapped to (slowing within `arrive`). The newest pointer steers (its id only);
+  dropped on its own up, cancel, lost capture, `blur` and `visibilitychange`. Arrows and WASD by `event.code` (repeats
+  too): a single arrow in its screen direction, two along the ground's axes (8 directions 45° apart on the ground), over
+  the pointer while held; a key press ends a latch. Space or Enter (no repeat) or the new HUD button (`MinigameHud.addAction`:
+  pressed on pointerdown, by an assistive click, never focused by a mouse; hidden under the skip menu and the result; its
+  `action` label "Čenichej") sniff. `#pixi-host canvas` gets `touch-action: none` (a moving finger is never a pan); the
+  pill sits left of the button on phones. The pauses (portrait on a touch device, the skip menu) as the other games; D24's
+  backstop in the tick; a skip while loading leaves nothing.
+- The play-test page: `?game=trezalka` (the switch's fifth), the level select (D46's), 9 sliders (per level: Kolo,
+  Bludičky, Zmatení, Světlo, Dohled na třpyt, Nabíjení čenichu; for all: Šipka svítí, Dohled na mýtiny, Rychlost letu)
+  and its floors hook through the game's own `normalize` (the played `time`, glint range and glades' range written back,
+  rounded up to the slider's step), also called in the level listener (its floors depend on `speed`, which a level change
+  keeps), as D47's hook rule says.
+- The art (run B, the plan's list): Runway's GPT Image 2.6 Flare, isometric, the Act 2a style at night; the dragon's front
+  set built on the ditch's Bezzubka with Soňa added by one edit (one dragon in both games), the back set from front frame
+  1. Until then every picture is a placeholder (the vector dragon, vector trees and glades) and every asset path `null`.
+Why: Sára (2026-11-17/18), the plan's quoted request and answers (every recommended default, the welcome changed: D51).
+The balance is for readers of 8–11 (D46): the plan's simulated players through `step()`, measured on the implementation
+(150 forests per level, the test's sample): the 8-year-old 88.0 / 43.3 / 18.0 %, the 11-year-old 100 / 92.0 / 50.7 %, the
+adult 100 / 100 / 72.7 %, the careless child 61.3 / 22.0 / 6.7 %, the masher 0 / 0 / 0 % (Lehká / Normální / Těžká; the
+plan's 500-forest means 89.8 / 45.8 / 17.4, 100 / 90.4 / 49.4, 100 / 99.8 / 73.8, 61.2 / 26.4 / 8.2: every figure inside
+its band, so no band was re-centred); the optimal player wins every forest within `time` / 2.1, and at the 32 corners of
+the ranges with `time` at its floor within 0.85 × `time`.
+Consequences: the simulated players aim at ground points; a tap that misses a glint's snap (rule 4 puts it ~56 ground px
+in front of the herb), a held approach, keyboard play and frame hitches are not re-measured with them (the plan's
+figures: up to ~4 points on Normální, ~7 on Těžká by keyboard); Sára tunes on the play-test page (`time` moves it most).
+`npm test` takes ~1 minute more (the bands and the corners). The placeholder trees are drawn once per variant into a texture and shown as
+~650 sprites (as Graphics they ran at ~7 fps in headless Chrome's software rendering at 1280×720, as sprites at 60);
+no culling yet (to measure on a phone once the art exists, issues.md). The hard-coded play-test paths gain `forest_night_meadow.png` and
+`night_forest.mp3` (issues.md). Checks: `tests/herbRules.test.mjs` (in `npm test`; fail-before
+`tests/mutate/herbRules.mutate.mjs`), `tests/browser/herb.test.mjs` (by hand; fail-before of its guards
+`tests/mutate/herbBrowser.mutate.mjs`).
+
+## D51 — The night search in the story: no word after a loss, a retry, the night given up, the vědma's warm welcome (2026-12-21) — Accepted
+Supersedes: D40's note that a night-search minigame "plans a loss another way" (answered here), `a2_noc`'s straight
+way to `a2_noc_trezalka`.
+Decision: `a2_noc` (lines edited in place: Soňa rides behind Róza, line 2's speaker Róza, lines 4 and 5 and both
+choices Fable's) → choice 2, or choice 1 through the mud scene `a2_noc_bludicky` (its line 4 in place, Soňa now sends
+them searching) → `a2_noc_hledani` (the minigame, `loseResult: false`, `night_forest` on, no lines) → won (or skipped as
+won): `a2_noc_trezalka` (lines 0–3 in place for the third sprig; still `set: ["amulet"]`) → lost: `a2_noc_prohra` (no
+line, centred: "Zkusit to znovu." back to the game, nothing set; "Draci už nemůžou. Soňa hledá dál pěšky." →
+`a2_noc_rano` with `set: ["noc_prohra"]`). Not `giveUp`: the night is no location event (the lint refuses it there) and
+is played once anyway (`noc`); its half-day is `a2_noc`'s own `add`, the same whatever the game's outcome.
+`a2_noc_rano` (Sára's "varianta A"): Soňa sends the girls home to sleep and searches on alone with her torch; whether she
+found the herb isn't said; `next a2_cesta` (day 2's or 3's morning, "spaly … až do poledne", follows). The vědma after a
+night given up greets them warmly (Sára: "vřelé přivítání a nový řádek. pomoc se cení, i když výsledku se nedosáhlo"):
+a new scene before `vedma_01`, `vedma_vitani` (three lines, each `if: "noc_prohra"` with its own stage: the arrival; Soňa
+found the herb after all, alone; the vědma brewed all of it for the potter's little girl's fever, so no amulets, and the
+help counts), a pass-through for everyone else (the hub's "Za vědmou na hradiště" points at it); in `vedma_01` lines 0,
+2 and 3 are hidden on `noc_prohra` and lines 1–3 carry line 0's stage. No line inserted, no id removed (no
+`movedScenes`). The texts are the Fable agent's (2026-11-17/18), approved by Sára in the plan. The sounds (`sniff`,
+`found`, `daze`, `dawn`) wait for Sára's picks (all `null`, silent).
+Why: Sára (2026-11-18): "dala bych aby se to dalo hrat dokola, dokud se neuspeje. kdyz se prohraje (hrac nechce
+zopakovat hru), tak Sona najde trezalku … bez amuletu", then "varianta A. Sona je posle domu a hleda sama dal … vedma …
+muze jim rict, ze Sona trezalku nasla, ale bohuzel vedma vsechnu spotrebovala na neco jineho"; lines are only appended
+or edited in place, and an appended line in `vedma_01` would come after her story: hence a scene before it.
+Consequences: on the lose screen the round's quiet end does what D45's Back rule did for the other games (a ← held or
+mashed through the dawn keeps the round open, so nothing reaches the lose screen until 1.5 s of quiet; the next press
+then goes Back, D45's accepted single wait); D45's rule itself still covers the win's Pokračovat and a key held past
+the 15 s cap. A player saved inside the old `a2_noc_trezalka` reads the third-sprig lines (a few lines out
+of step, accepted); one saved on `a2_noc` or in the mud scene plays the game next. Once deployed, `a2_noc_hledani`,
+`a2_noc_prohra`, `a2_noc_rano`, `vedma_vitani` and `noc_prohra` are permanent. Step 1 (the game) must deploy before step 2 (the
+story): a stale cached bundle without `herbSearch` meeting the new no-cache `act2a.json` would end the night's round at
+once as lost ("Unknown minigame type", no skip button), every retry the same, and the night's give-up is no location
+event's: nothing offers the night again, so that player would lose the amulets for good (the badger's and the wisent's
+give-ups offer their events again). So the two are pushed as two commits at least ~10 minutes apart (Pages' cache): the
+game, the HUD, the CSS and the play-test page first with `act2a.json` and the story's docs and checks unchanged, then
+the story. Checks: `tests/act2a.test.mjs` (the night's game, retry and
+give-up, the amulets only through the victory, `noc_prohra` only from the give-up and never with them, the night's
+half-day, the vědma's exact lines per memory; fail-before `tests/mutate/act2a.mutate.mjs`), `tests/browser/herbStory.test.mjs`.

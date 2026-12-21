@@ -333,6 +333,27 @@ from the HUD's "?" button (D49). A value that isn't a number (or not a whole num
 falls back to the default; a number outside its range is clamped (except `sizes.dragon`, which falls back, and a
 `trapWindow` with its low end above its high one, which takes the level's default); `seed` is reduced to 32 bits.
 
+### The night search (`type: "herbSearch"`)
+
+"Stříbrná třezalka" (D50): Bezzubka with Róza and Soňa flies over a generated isometric night forest (3200 × 1800 ground
+px, the camera following her) to find three silver herbs before dawn. Hold a finger or the mouse: she flies the way it
+points from her (a press on a glint, a will-o'-the-wisp's glow or a moonlit glade flies there; a press on her makes her
+hover); arrows or WASD steer too. Čenichej (the HUD button, Space or Enter) shows an arrow to the nearest herb for a
+moment, then recharges. A wisp looks like a glint from afar; flying into one dazes her for a moment. Lost at dawn. A new
+forest every round. Tunables (in `DEFAULTS` in `src/engine/minigames/herbRules.js`, the pure rules the node checks
+play), per difficulty (`{ easy, normal, hard }`, or one number for all): `time` (s till dawn), `wisps` (0–10, whole),
+`wispsOnWay` (0–3, whole), `lightRadius`, `glintRange`, `sniff.cooldown`, `daze`; for all: `sniff.show`,
+`gladeRange` (how far the moonlit glades show), `immune`, `speed`, `accel`, `arrive`, `pickRadius`, `wispHit`, `seed`
+(a whole number plays that forest), `sizes.clearing`, `assets` and `sounds` (`sniff`, `found`, `daze`, `dawn`). A
+value that isn't a number falls back to the default and a number outside its range is clamped, also against the others
+so every forest stays winnable: `time` is raised to what the speed and the wisps need, `glintRange` to `lightRadius`,
+`gladeRange` to `lightRadius` + 80, `accel` to 3 × `speed`. The forest's shape (the clearings, the herbs' distances,
+the tour window) is fixed.
+
+In the story (D51) it is Soňa's night search: `a2_noc` → `a2_noc_hledani` (the minigame, `loseResult: false`) →
+`a2_noc_trezalka` (won: the amulets), or `a2_noc_prohra`: no line, a retry, and giving the night up (`noc_prohra` →
+`a2_noc_rano`: no amulets; the vědma greets the riders warmly later, `vedma_vitani`).
+
 ### Play-test page
 
 `playtest.html` (handed out as `…/playtest/`, a redirect that keeps the query) plays one round of a minigame at a
@@ -343,7 +364,9 @@ saves, the floods, the branch, the reach, the dive, each dragon's speed, the cur
 in the link; a link without `rise=` plays at its default (2 since D44), `rise=1` turns it off); its link carries no
 field size. `?game=strouha` is the víly's ditch (D47): the level select, 9 sliders (spare moves, uses, the densities,
 columns, the winding and the detour the dragons force (D49), the trap window's ends), a "Řádků" select (`rows=`: 4, 5 or 6), and the meadow's `seed=` (a random one when the link has
-none; "Jiná louka" after a lost round picks another, Hrát after a win too); after each round it names the meadow played.
+none; "Jiná louka" after a lost round picks another, Hrát after a win too); after each round it names the meadow played. `?game=trezalka` is the night search (D50): the level select and 9
+sliders (the time till dawn, the wisps and their daze, the light and the glint's reach, Čenichej's recharge and its
+arrow's time, how far the glades show, the flight speed); a slider under what the game plays is raised to it.
 The values live only in the URL (written when a slider is let go); "Kopírovat odkaz" copies a `playtest.html?…` link
 that also records the tester's field size (`field=WxH`, in game px; information only, never read back). It uses the
 game's saved music and effects volumes and never saves anything (only a strouha round remembers its meadow for the

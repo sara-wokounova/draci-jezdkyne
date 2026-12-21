@@ -30,6 +30,35 @@ Sára on gate 1's variant D (`vily_meadow_iso.png`): "it still does not look gre
 can make a better one". Kept for now; a new background must fit `LAYOUT` as D does (the layout guide in D47), since D49
 the 9×6 diamond (`diamondOf`).
 
+### P3 — The night search's art and sounds are still to make (D50, D51, 2026-12-21)
+Run A built the game, its play-test page (`…/playtest/?game=trezalka`) and its story wiring with placeholders: a flat
+floor, vector trees, glades and herb, the vector dragon (every `DEFAULTS.assets` path `null`). To do: run B, the plan's
+art list (`C:\tmp\claude\plans\trezalka.md`, Art: `scripts/cropHerbSprites.mjs` with its `art/` guard and its test, the
+floor tile, four trees padded into their 110 × 150 cells, four glades feathered to 2:1, the herb, the dragon's front and
+back 6-frame strips with Soňa composited on the ditch's Bezzubka, `DRAGON_TINT`, the strip, alignment and seam checks)
+after Sára's gate 1 (`C:\tmp\claude\trezalka-art\gate1.html`); then the four sounds (`sniff`, `found`, `daze`,
+`dawn`; all `null`, silent) from her picks, `scripts/build-herb-sfx.sh`, `tests/herbSfx.test.mjs`. With the art, the frame rate
+on a phone (~650 tree sprites, no culling): cull the trees outside the view only if it proves slow.
+
+### P3 — After the night search a paused ← goes Back from its result into a2_noc (D51, 2026-12-21)
+D45's Back rule ends at the first quiet press, and ← is this game's main steering key. A keyboard child who wins, reads
+`a2_noc_trezalka`'s first line and presses ← once (habit) goes Back to `a2_noc`'s last line with `amulet` undone; the
+way back to the amulets is to win the search again. After a loss the same press steps Back from the lose screen (the
+plan accepted that one). The same class as the ditch's entry below: decide them together.
+
+### P3 — The night search's held-finger control not tried on a real phone (D50, 2026-12-21)
+Steering by a held finger is the main phone control. Checked in Chrome with emulated touch only (a moving touch is
+never cancelled: `touch-action: none` on the canvas). To try on an iPhone and an Android phone: a long hold never opens a
+menu or selects anything, a held finger keeps steering while the camera moves, two fingers hand over, Čenichej by
+mashing never zooms (`touch-action: manipulation`).
+
+### P3 — The night search's balance not re-measured for some ways of playing (D50, 2026-12-21)
+The node test's players tap glints that snap and hold fingers along the arrow; keyboard play, a tap that misses a
+glint's snap (rule 4 puts it ~56 ground px in front of the herb), a held approach, phones' larger aim errors and 100 ms
+frame hitches were measured only in planning (up to ~4 points on Normální, ~7 on Těžká by keyboard). Sára's play-test
+decides; `HERB_EXTRA=1 node tests/herbRules.test.mjs` prints the unmarked-glade and phone figures. On a narrow desktop
+window (under ~600 px wide and over 500 tall, outside the phone layout) the pill stays centred over Čenichej.
+
 ### P3 — The víly's ditch isn't finished: its story (D47, 2026-11-18)
 Step 1 is done: the game on the play-test page (`…/playtest/?game=strouha`) with its art (run A, the background D taken
 for now; run B on 2026-11-19, the 32 sprites, every pick Claude's, the review page in `C:\tmp\claude\stepb\review\` for
@@ -45,11 +74,19 @@ Backspace on the lose scene goes Back to `reka_vily`'s last line; after a win th
 `reka_vily_pomoc` does the same (a tap there replays the minigame on a new meadow with `vily` undone). A question for
 step 2's plan (for example a result dialog after a loss for this game, or the lose scene's choices taking the focus).
 
-### P3 — Three copies of the per-level config helpers (found by review D47, 2026-11-18)
+### P3 — Four copies of the per-level config helpers (found by review D47, 2026-11-18; the fourth D50)
 `LEVELS`, `byLevel` and the whole-number clamps exist in badgerRules.js, zubrRules.js and ditchRules.js, with different
 rules: the badger's and the wisent's fall back on an out-of-range whole number, the ditch's clamps it (its plan's rule);
-the labels are filtered by a `strings()` helper in two and inline in the third. The třezalka would add a fourth. Fix
-when it lands: one set in configRules.js (keeping each game's documented rule as a parameter), the games' checks rerun.
+the labels are filtered by a `strings()` helper in two and inline in the third. The třezalka (D50) added a fourth
+(herbRules.js: `byLevel`, `num` and `int` clamping as the ditch's, `strings` for its assets and sounds; and its `rng`, the
+same mulberry32 as ditchRules.js's), left as it is
+while the ditch's revision is being planned (two changes to the same helpers would collide). Fix after that: one set in
+configRules.js (keeping each game's documented rule as a parameter), the games' checks rerun.
+
+### P3 — Two copies of the browser mutation runner (D50, 2026-12-21)
+`tests/mutate/herbBrowser.mutate.mjs` is `tests/mutate/ditchBrowser.mutate.mjs`'s runner copied (its own mutation list, a
+test file per mutation), left so while the ditch's revision is planned. Fix after it: one runner (the copy, its Vite, the
+control run) in `tests/mutate/` taking each game's list.
 
 ### P2 — Most repeatable checks live outside the repo (Sára, 2026-11-17)
 Sára: "všechny testy, které nejsou dočasné a měly by se pouštět opakovaně, by měly být v adresáři tests v repository
@@ -107,6 +144,8 @@ resumed battle (D26) buffers at its position first (a range request): in Chrome 
 Rest of the fix: preload the sheets (and start the battle music's download) from the scenes before `beaver_battle`.
 The badger rescue (D42) is lighter: its 15 sprites ~1.7 MB (with D43's 7 frames), the dragons' fly strips, and `zachrana.mp3` (3.5 MB,
 streamed); its background is the scene's own (preloaded with the scene, D45), its art and sounds load at the round's start.
+The night search (D50) loads nothing yet (placeholders); its run B art (~3.5 MB planned: the floor, four trees, four
+glades, the herb, two dragon strips) will load at the round's start, the HUD over a dark field meanwhile.
 
 ### P2 — Minigame art missing → 404s (verified 2026-10-17; partly fixed 2026-10-28, 2026-10-30 and 2026-10-31 in `57d6432`, verified live)
 DEFAULTS in `dragonAttack.js` pointed to `background.png`, `dragon_{roza,emma,anna}.png`,
@@ -146,7 +185,7 @@ change the same rule in `src/playtest.js` (its keydown listener; `playtest.mjs` 
 `…/playtest/` is deployed with the game, for Sára's testers. Remove `playtest.html`, `playtest/`, `src/playtest.js`,
 `src/styles/playtest.css` and their two Vite inputs when the testing is over (Sára decides). Meanwhile: `src/playtest.js`
 hard-codes the story id (`draci-jezdkyne-z-vlpu`, for the saved volumes), `assets/music/battle.mp3` and
-`assets/backgrounds/dam_02.png` (since D42 also `assets/music/zachrana.mp3` and `assets/backgrounds/badger_flood.png`; since D47 `assets/music/vily_magic.mp3` and `assets/backgrounds/vily_meadow_iso.png`); renaming any of them (Pages' cache has made renames necessary before, D31) means updating
+`assets/backgrounds/dam_02.png` (since D42 also `assets/music/zachrana.mp3` and `assets/backgrounds/badger_flood.png`; since D47 `assets/music/vily_magic.mp3` and `assets/backgrounds/vily_meadow_iso.png`; since D50 `assets/music/night_forest.mp3` and `assets/backgrounds/forest_night_meadow.png`); renaming any of them (Pages' cache has made renames necessary before, D31) means updating
 it there too, or the page loses its music, background (the generated fallback, D20) or the saved volumes. Once the page
 goes, `export` on dragonAttack.js's `worldScale` has no other user (`DEFAULTS` is also read by badgerRescue.js, D42).
 

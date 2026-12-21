@@ -8,6 +8,7 @@ import { DEFAULTS as BADGER } from './engine/minigames/badgerRules.js';
 import { DEFAULTS as ZUBR, LEVELS } from './engine/minigames/zubrRules.js';
 import { DEFAULTS as DITCH, LEVELS as DITCH_LEVELS, RANGES as DR, pickSeed, seedOf, trapFloor } from './engine/minigames/ditchRules.js';
 import { lastMeadowInfo } from './engine/minigames/ditchDig.js';
+import { DEFAULTS as HERB_DEFAULTS, normalize as herbNormalize } from './engine/minigames/herbRules.js';
 import { isPlainObject } from './engine/minigames/configRules.js';
 import { Howler } from 'howler';
 import { AudioManager } from './engine/audioManager.js';
@@ -20,7 +21,8 @@ import { TAP_GUARD_MS } from './engine/uiController.js';
 // tester sends Sára the link). Nothing is sent anywhere; a strouha round remembers its meadow for the tab in
 // sessionStorage (vn:ditchDig:lastMeadow, D47), nothing else is stored. `?game=jezevci` plays the badger cubs rescue
 // (D42), `?game=zubr` the wisent's song (D46, with a level select: `level=`), `?game=strouha` the víly's ditch (D47:
-// the level select, a rows select, the meadow's seed); without it, the beaver battle, as before.
+// the level select, a rows select, the meadow's seed), `?game=trezalka` the night search for the silver St John's wort
+// (D50: the level select, its floors); without it, the beaver battle, as before.
 
 const [ROZA, EMMA, ANNA] = DEFAULTS.dragons; // in DEFAULTS' order (spec() too)
 // [group, URL key, label, min, max, step, default, hint]; spec() passes each value into the game's config.
@@ -88,6 +90,20 @@ const STROUHA_SLIDERS = [
   ['Past', 'trapLo', 'Past: od', ...DR.trapEnd, 1, levelTable((l) => DITCH.trapWindow[l][0]), 'o kolik tahů prohraje přímá cesta'],
   ['Past', 'trapHi', 'Past: do', ...DR.trapEnd, 1, levelTable((l) => DITCH.trapWindow[l][1])],
 ];
+// The night search for the silver St John's wort (D50): per-level sliders as the wisent's. The game raises `time` to
+// what every forest can be won in, the glint range to the light and the glades' range to the light + 80: its floors
+// hook shows those played values on the sliders.
+const HERB_SLIDERS = [
+  ['Kolo', 'time', 'Do svítání (s)', 30, 120, 1, HERB_DEFAULTS.time],
+  ['Bludičky', 'wisps', 'Počet bludiček', 0, 10, 1, HERB_DEFAULTS.wisps],
+  ['Bludičky', 'daze', 'Zmatení (s)', 0.3, 2, 0.1, HERB_DEFAULTS.daze],
+  ['Světlo', 'light', 'Poloměr světla', 100, 300, 5, HERB_DEFAULTS.lightRadius],
+  ['Světlo', 'glint', 'Dohled na třpyt', 150, 400, 10, HERB_DEFAULTS.glintRange],
+  ['Čenich', 'sniffCooldown', 'Nabíjení čenichu (s)', 0, 20, 0.5, HERB_DEFAULTS.sniff.cooldown],
+  ['Čenich', 'sniffShow', 'Šipka svítí (s)', 0.5, 4, 0.1, HERB_DEFAULTS.sniff.show],
+  ['Mýtiny', 'gladeRange', 'Dohled na mýtiny', 240, 400, 10, HERB_DEFAULTS.gladeRange],
+  ['Drak', 'speed', 'Rychlost letu', 150, 450, 10, HERB_DEFAULTS.speed],
+];
 const GAMES = {
   beavers: {
     game: 'beavers', // never written into its URL: the page as before D42
@@ -134,6 +150,19 @@ const GAMES = {
     },
     afterRound: showMeadow,
     params: () => [['rows', rowsSelect.value], ['seed', String(pageSeed)]],
+  },
+  trezalka: {
+    game: 'trezalka',
+    sliders: HERB_SLIDERS,
+    scene: { background: { type: 'image', src: 'assets/backgrounds/forest_night_meadow.png' } }, // behind the game, as in a2_noc
+    music: ['night_forest', 'assets/music/night_forest.mp3'],
+    heading: 'Zkušební hledání třezalky',
+    // No field= in the link: the view is at least 800 × 600 game px, wider on a wider screen (more forest in view).
+    field: false,
+    levels: true,
+    spec: herbSpec,
+    floors: herbFloors,
+    beforeRound: writeUrl, // the address bar right before the round (a drag back to where it began fired no change)
   },
 };
 const asked = new URLSearchParams(location.search).get('game');
@@ -204,6 +233,7 @@ rowsSelect.addEventListener('change', writeUrl);
 // A level change: the per-level sliders jump to that level's defaults; every other value stays (no reload).
 levelSelect.addEventListener('change', () => {
   levelDefaults();
+  GAME.floors?.(); // every page's floors hook (the třezalka's depend on its speed, which a level change keeps)
   writeUrl();
 });
 // A held Enter presses a panel button once (sliders keep their key repeats).
@@ -451,6 +481,37 @@ function strouhaFloors(moved) {
   if (value('trapLo') > value('trapHi')) {
     if (moved === inputs.trapHi) setSlider('trapLo', value('trapHi'));
     else setSlider('trapHi', value('trapLo'));
+  }
+}
+
+function herbSpec(level) {
+  return {
+    type: 'herbSearch', // its title the game's own (HUD_TEXTS)
+    allowSkip: true,
+    config: {
+      time: { [level]: value('time') },
+      wisps: { [level]: value('wisps') },
+      daze: { [level]: value('daze') },
+      lightRadius: { [level]: value('light') },
+      glintRange: { [level]: value('glint') },
+      sniff: { show: value('sniffShow'), cooldown: { [level]: value('sniffCooldown') } },
+      gladeRange: value('gladeRange'),
+      speed: value('speed'),
+    },
+  };
+}
+
+/** The values the třezalka plays shown on their sliders: its own normalize on what Hrát would pass (the time for the
+ *  speed and the level's wisps on the way, the glint range and the glades' range for the light), each rounded up to its
+ *  slider's step (a range input rounds to the nearest step, which could show a value under the floor). */
+function herbFloors() {
+  const level = levelSelect.value;
+  const played = herbNormalize(herbSpec(level).config, level);
+  for (const [key, floor] of [['time', played.time], ['glint', played.glintRange], ['gladeRange', played.gladeRange]]) {
+    const min = Number(inputs[key].min);
+    const step = Number(inputs[key].step);
+    const shown = Number((min + Math.ceil((floor - min) / step - 1e-9) * step).toFixed(6));
+    if (shown > value(key)) setSlider(key, shown);
   }
 }
 
