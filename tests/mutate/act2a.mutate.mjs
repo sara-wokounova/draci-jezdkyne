@@ -1,6 +1,7 @@
 // Fail-before for tests/act2a.test.mjs: breaks the story (or the cub count) one thing at a time in a copy and runs the
 // test there; every mutation must make it fail, and the controls marked `pass` must not. D40's calendar and text rules
-// (moved in from C:\tmp\claude\act2a-build\mutate.mjs), D45's badger rescue and D46's wisent song.
+// (moved in from C:\tmp\claude\act2a-build\mutate.mjs), D45's badger rescue, D46's wisent song and D51's night search
+// with the vědma's welcome after a night given up.
 //   node tests/mutate/act2a.mutate.mjs [part of a mutation name]
 // The copy: see runMutations.mjs. On Windows in Git Bash: MUTATE_TMP=C:/tmp/claude/mutate node tests/mutate/act2a.mutate.mjs
 import fs from 'node:fs';
@@ -95,5 +96,25 @@ runMutations({
     ['a "noc" of the narration in hory_zubr', HORY, lineText('hory_zubr', 12, (t) => `${t} Padala noc.`)],
     ['the song\'s words outside a quote', HORY, lineText('hory_zubr', 12, (t) => `${t} ${lyricLine(1)}`)],
     ['the song\'s words quoted elsewhere in hory_zubr', HORY, lineText('hory_zubr', 16, (t) => `${t} „${lyricLine(0)} ${lyricLine(1)}“`), { pass: true }],
+    // D51: the night search and the vědma's welcome after a night given up.
+    ['the night\'s retry costs time', ACT, scene('a2_noc_prohra', (s) => { s.choices[0].add = { pul: 1 }; })],
+    ['the night\'s give-up as giveUp', ACT, scene('a2_noc_prohra', (s) => { s.choices[1].giveUp = true; })],
+    ['a2_noc_rano sets amulet', ACT, scene('a2_noc_rano', (s) => { s.set = ['amulet']; })],
+    ['the night\'s victory onto the lose screen', ACT, scene('a2_noc_hledani', (s) => { s.minigame.onVictory = 'a2_noc_prohra'; })],
+    ['a2_noc\'s choice 2 past the game', ACT, scene('a2_noc', (s) => { s.choices[1].next = 'a2_noc_trezalka'; })],
+    ['the mud scene past the game', ACT, scene('a2_noc_bludicky', (s) => { s.next = 'a2_noc_trezalka'; })],
+    ['the give-up without noc_prohra', ACT, scene('a2_noc_prohra', (s) => { delete s.choices[1].set; })],
+    ['the give-up costs a half-day', ACT, scene('a2_noc_prohra', (s) => { s.choices[1].add = { pul: 1 }; })],
+    ['a2_noc_rano costs a half-day', ACT, scene('a2_noc_rano', (s) => { s.add = { pul: 1 }; })],
+    ['vedma_01 line 0 without !noc_prohra', ACT, scene('vedma_01', (s) => { delete s.lines[0].if; })],
+    ['vedma_01 line 2 without !noc_prohra', ACT, scene('vedma_01', (s) => { s.lines[2].if = '!amulet'; })],
+    ['vedma_01 line 3 without !noc_prohra', ACT, scene('vedma_01', (s) => { s.lines[3].if = ['slib', '!amulet']; })],
+    ['vedma_vitani shown to everyone', ACT, scene('vedma_vitani', (s) => { s.lines.forEach((l) => { delete l.if; }); })],
+    ['the hub straight to vedma_01', ACT, scene('a2_kam', (s) => { s.choices.find((c) => c.next === 'vedma_vitani').next = 'vedma_01'; })],
+    ['a time word in vedma_vitani', ACT, lineText('vedma_vitani', 1, (t) => t.replace('dokud draci mohli letět', 'celou noc'))],
+    ['vedma_01 line 0 on !noc', ACT, scene('vedma_01', (s) => { s.lines[0].if = '!noc'; })],
+    ['vedma_vitani line 2 without its if', ACT, scene('vedma_vitani', (s) => { delete s.lines[2].if; })],
+    ['vedma_vitani line 1 on noc', ACT, scene('vedma_vitani', (s) => { s.lines[1].if = 'noc'; })],
+    ['vedma_01 line 1 on noc', ACT, scene('vedma_01', (s) => { s.lines[1].if = 'noc'; })],
   ],
 });

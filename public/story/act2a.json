@@ -248,7 +248,7 @@
         },
         {
           "text": "Za vědmou na hradiště",
-          "next": "vedma_01",
+          "next": "vedma_vitani",
           "if": [
             "sona",
             "!vedma"
@@ -606,12 +606,12 @@
       },
       "choices": [
         {
-          "text": "Světla, která tančí nad bažinou.",
+          "text": "K těm světlům nad bažinou!",
           "next": "a2_noc_bludicky"
         },
         {
-          "text": "Tiché třpytivé světlo na pasece.",
-          "next": "a2_noc_trezalka"
+          "text": "Bažině se vyhneme. Hledat po pasekách!",
+          "next": "a2_noc_hledani"
         }
       ],
       "lines": [
@@ -628,15 +628,15 @@
               "pose": "nervous"
             },
             {
-              "id": "emma",
+              "id": "roza",
               "position": "right",
               "pose": "neutral"
             }
           ]
         },
         {
-          "speaker": "emma",
-          "text": "Drž se mě pevně, Soňo. Rozdělíme se, a kdo uvidí stříbrné světlo, zavolá.",
+          "speaker": "roza",
+          "text": "Drž se mě pevně, Soňo, Bezzubka má ráda zatáčky. Rozdělíme se. Kdo uvidí stříbrné světlo, zavolá.",
           "characters": [
             {
               "id": "sona",
@@ -644,7 +644,7 @@
               "pose": "nervous"
             },
             {
-              "id": "emma",
+              "id": "roza",
               "position": "right",
               "pose": "talking"
             }
@@ -668,11 +668,11 @@
         },
         {
           "speaker": "sona",
-          "text": "Pozor, to můžou být bludičky. Tančí, smějí se a lákají lidi do bažiny. Pravá třezalka nesvítí. Jen se tiše třpytí, když na ni dopadne měsíc."
+          "text": "Pozor, to budou bludičky. Tančí a smějí se. Pravá třezalka se nehýbe, jen se tiše třpytí v měsíci. A potřebuju tři snítky, na tři amulety. Pro koho, to vám povím potom."
         },
         {
           "speaker": "roza",
-          "text": "Tak které světlo je to pravé?",
+          "text": "Bezzubka má nejlepší nos široko daleko. Ta ji vyčenichá! Tak kam nejdřív?",
           "characters": [
             {
               "id": "sona",
@@ -702,7 +702,7 @@
           "pose": "neutral"
         }
       ],
-      "next": "a2_noc_trezalka",
+      "next": "a2_noc_hledani",
       "lines": [
         {
           "text": "Draci se snesli k tančícím světýlkům. Ta se zachichotala a poodlétla. A zase kousek. „Pojďte, pojďte, tady je to hezčí!“ zvonily hlásky tenké jako rákosí."
@@ -732,12 +732,12 @@
         },
         {
           "speaker": "sona",
-          "text": "Nezlob se na ně, Anno. Nic jiného neumějí. Ale podívejte, tamhle na pasece! To světlo se nehýbe. A nesměje se.",
+          "text": "Nezlob se na ně, Anno. Nic jiného neumějí. Aspoň už je známe: chichotají se, tančí a popletou hlavu i drakovi. Třezalka mlčí a stojí. Tak poleťme hledat!",
           "characters": [
             {
               "id": "sona",
               "position": "left",
-              "pose": "happy"
+              "pose": "neutral"
             },
             {
               "id": "anna",
@@ -768,18 +768,18 @@
       "next": "a2_cesta",
       "lines": [
         {
-          "text": "Na malé pasece mezi kořeny staré lípy stál drobný kvítek. Nesvítil. Jen jeho lístky se v měsíčním světle třpytily, jako by je někdo ukoval ze stříbra."
+          "text": "Třetí snítka rostla na pasece v mechu mezi kapradím. Nesvítila. Jen její lístky se v měsíčním světle třpytily, jako by je někdo ukoval ze stříbra. Na Rózino zavolání se slétli i ostatní draci."
         },
         {
           "speaker": "sona",
-          "text": "Stříbrná třezalka… Ona opravdu je. Hledala jsem ji tolik dní, až jsem si myslela, že si ji vědma vymyslela, aby mě vyzkoušela."
+          "text": "Tři… Opravdu tři! Hledala jsem ji tolik dní, až jsem si myslela, že si ji vědma vymyslela, aby mě vyzkoušela."
         },
         {
-          "text": "Soňa poklekla, zašeptala kvítku pár slov, která jezdkyně neznaly, a teprve potom ho utrhla. Paseka na okamžik zavoněla medem a studenou vodou."
+          "text": "Soňa poklekla, zašeptala snítce pár slov, která jezdkyně neznaly, a teprve potom ji utrhla. Položila ji k oběma ostatním a paseka na okamžik zavoněla medem a studenou vodou."
         },
         {
           "speaker": "sona",
-          "text": "Bez vás bych ji nenašla. Vědma říká, že kdo pomoc přijal, má ji vrátit. Tak seďte a nehýbejte se. Tohle jsem ještě nikdy nedělala."
+          "text": "Bez vás a bez Bezzubčina nosu bych nenašla ani jednu. Vědma říká, že kdo pomoc přijal, má ji vrátit. Tak seďte a nehýbejte se. Tohle jsem ještě nikdy nedělala."
         },
         {
           "text": "Než se rozednilo, upletla Soňa z třezalky a tří vlastních vlasů tři malé amulety. Každé jezdkyni pověsila jeden na krk. Hřály jako dlaň."
@@ -801,6 +801,145 @@
               "id": "emma",
               "position": "right",
               "pose": "happy"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a2_noc_hledani",
+      "background": {
+        "type": "image",
+        "src": "assets/backgrounds/forest_night_meadow.png"
+      },
+      "music": "night_forest",
+      "minigame": {
+        "type": "herbSearch",
+        "allowSkip": true,
+        "loseResult": false,
+        "onVictory": "a2_noc_trezalka",
+        "onFailure": "a2_noc_prohra",
+        "config": {}
+      }
+    },
+    {
+      "id": "a2_noc_prohra",
+      "background": {
+        "type": "image",
+        "src": "assets/backgrounds/forest_night_meadow.png"
+      },
+      "music": "night_forest",
+      "characters": [],
+      "choiceLayout": "center",
+      "choices": [
+        {
+          "text": "Zkusit to znovu.",
+          "next": "a2_noc_hledani"
+        },
+        {
+          "text": "Draci už nemůžou. Soňa hledá dál pěšky.",
+          "next": "a2_noc_rano",
+          "set": [
+            "noc_prohra"
+          ]
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "a2_noc_rano",
+      "background": {
+        "type": "image",
+        "src": "assets/backgrounds/forest_night_meadow.png"
+      },
+      "music": "night_forest",
+      "characters": [
+        {
+          "id": "sona",
+          "position": "left",
+          "pose": "neutral"
+        },
+        {
+          "id": "roza",
+          "position": "right",
+          "pose": "neutral"
+        }
+      ],
+      "next": "a2_cesta",
+      "lines": [
+        {
+          "speaker": "sona",
+          "text": "Leťte domů na hradiště a vyspěte se, draci už sotva drží křídla. Já půjdu dál pěšky. Mám louč a dobré nohy. Děkuju vám, že jste to se mnou zkusily."
+        },
+        {
+          "text": "Draci se ztěžka vznesli nad šedivý les. Dole mezi kmeny se ještě chvíli míhalo světélko Soniny louče, pak je stromy spolkly. Doma na hradišti usnuly jezdkyně dřív, než dolehly na kožešiny.",
+          "characters": []
+        }
+      ]
+    },
+    {
+      "id": "vedma_vitani",
+      "background": {
+        "type": "image",
+        "src": "assets/backgrounds/vedma_hut.png"
+      },
+      "music": "vedma_hut",
+      "characters": [
+        {
+          "id": "vedma",
+          "position": "left",
+          "pose": "neutral"
+        }
+      ],
+      "next": "vedma_01",
+      "lines": [
+        {
+          "text": "Chýše za valem hradiště voněla dýmem a sušenými bylinami. Vědma už stála na prahu, jako by jezdkyně čekala, a usmívala se na ně dřív, než draci složili křídla.",
+          "if": "noc_prohra",
+          "characters": [
+            {
+              "id": "vedma",
+              "position": "left",
+              "pose": "happy"
+            },
+            {
+              "id": "emma",
+              "position": "right",
+              "pose": "neutral"
+            }
+          ]
+        },
+        {
+          "speaker": "vedma",
+          "text": "Pojďte k ohni, děvčata. Soňa mi všechno pověděla. Hledaly jste s ní, dokud draci mohli letět. A víte, že tu třezalku nakonec našla? Sama a pěšky. Chtěla vám z ní uplést amulety.",
+          "if": "noc_prohra",
+          "characters": [
+            {
+              "id": "vedma",
+              "position": "left",
+              "pose": "happy"
+            },
+            {
+              "id": "emma",
+              "position": "right",
+              "pose": "neutral"
+            }
+          ]
+        },
+        {
+          "speaker": "vedma",
+          "text": "Jenže hrnčířově holčičce se zrovna přitížilo, horečka ji nechtěla pustit. Uvařila jsem jí odvar ze všech tří snítek. Amulety nebudou, ale té malé už je líp. Kus té pomoci je váš. U mě jste vítány.",
+          "if": "noc_prohra",
+          "characters": [
+            {
+              "id": "vedma",
+              "position": "left",
+              "pose": "happy"
+            },
+            {
+              "id": "emma",
+              "position": "right",
+              "pose": "neutral"
             }
           ]
         }
@@ -854,24 +993,65 @@
               "position": "right",
               "pose": "neutral"
             }
-          ]
+          ],
+          "if": "!noc_prohra"
         },
         {
           "speaker": "vedma",
           "text": "Pojďte dál, děvčata. Ty amulety poznám, i kdybych byla slepá. Soňa je uvázala nakřivo, ale drží. Kdo pomohl jí, je u mého ohně vítán.",
-          "if": "amulet"
+          "if": "amulet",
+          "characters": [
+            {
+              "id": "vedma",
+              "position": "left",
+              "pose": "neutral"
+            },
+            {
+              "id": "emma",
+              "position": "right",
+              "pose": "neutral"
+            }
+          ]
         },
         {
           "speaker": "vedma",
           "text": "Dračí jezdkyně. Co vás vede k mému prahu? Mluvte rychle, odvar se mi nesmí převařit.",
-          "if": "!amulet"
+          "if": [
+            "!amulet",
+            "!noc_prohra"
+          ],
+          "characters": [
+            {
+              "id": "vedma",
+              "position": "left",
+              "pose": "neutral"
+            },
+            {
+              "id": "emma",
+              "position": "right",
+              "pose": "neutral"
+            }
+          ]
         },
         {
           "speaker": "emma",
           "text": "Soňa vás pozdravuje. Slíbily jsme jí, že jí pomůžeme hledat třezalku, až vyjde měsíc.",
           "if": [
             "slib",
-            "!amulet"
+            "!amulet",
+            "!noc_prohra"
+          ],
+          "characters": [
+            {
+              "id": "vedma",
+              "position": "left",
+              "pose": "neutral"
+            },
+            {
+              "id": "emma",
+              "position": "right",
+              "pose": "neutral"
+            }
           ]
         },
         {

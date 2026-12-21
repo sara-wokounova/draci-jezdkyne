@@ -1,7 +1,8 @@
 // Act 2a's calendar check (D40): the days and locations walked through every choice and every possible location pick,
 // from Act 1's end to a2_konec, plus static checks of the text rules; since D45 also the rescues' minigames (both
 // outcomes, the retry, the give-up and the return: the badger's, D45, and the wisent's song, D46) and the badger texts'
-// cub count (badgerRules.js's holeCubs). Update it when
+// cub count (badgerRules.js's holeCubs); since D51 the night search's game (its retry and its give-up, not a location
+// event's) and the vědma's welcome after a night given up. Update it when
 // Act 2a's structure changes, or when Act 2b gives a2_konec a way on. Fail-before: tests/mutate/act2a.mutate.mjs.
 //   node tests/act2a.test.mjs [repoOrCopy]
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -43,6 +44,18 @@ const RESCUES = [
     helpers: ['zubr', 'melodie'], lostFlag: 'zubr_prohra', location: 'hory', firstEnd: '10,11,12,13', returnLines: '14,15,16,17' },
 ];
 const returns = new Map(RESCUES.map((r) => [r.event, 0])); // each event entered again after giving up its rescue
+// The vědma's lines by what the night left (D51), judged on noc and amulet (not on the give-up's own flag, so a give-up
+// that forgot it is caught): the warm welcome before vedma_01 exactly after a night given up; then vedma_01's lines.
+const VEDMA_LINES = (m) => {
+  // vedma_01's lines from her story on (line 4) to its last: a line appended there stays in every class
+  const rest = Array.from({ length: story.scenes.get('vedma_01').lines.length - 4 }, (_, i) => i + 4).join(',');
+  if (get(m, 'amulet')) return { vitani: '', vedma: `0,1,${rest}` };
+  if (get(m, 'noc')) return { vitani: '0,1,2', vedma: rest };
+  if (get(m, 'slib')) return { vitani: '', vedma: `0,2,3,${rest}` };
+  return { vitani: '', vedma: `0,2,${rest}` };
+};
+let vedmaVisits = 0;
+let nightsGivenUp = 0;
 const conditionNames = (value) => (value === undefined ? [] : (Array.isArray(value) ? value : [value]))
   .map((c) => String(c).replace(/^!/, '').replace(/ *(>=|<) *\d+$/, ''));
 
@@ -137,8 +150,34 @@ for (const id of ['a2_kam', 'haj_otazka']) {
   const heads = id === 'a2_kam' ? scene.lines : [scene.lines.at(-1)];
   for (const line of heads) if (line.text.length > 40) staticProblems.push(`${id}: "${line.text}" is over 40 characters (the phone panel's heading): shorten it`);
 }
+// The night search (D51): both of a2_noc's choices into the game (the swamp one through the mud scene); its lose screen
+// a retry and a give-up that only sets noc_prohra (the night is no location event: no giveUp); the night given up costs
+// nothing more and leads on.
+const NIGHT_GAME = 'a2_noc_hledani';
+const night = story.scenes.get('a2_noc');
+const nightGame = story.scenes.get(NIGHT_GAME);
+if (!nightGame?.minigame || nightGame.minigame.type !== 'herbSearch') staticProblems.push(`${NIGHT_GAME} is not the night search's minigame scene`);
+else {
+  const { onVictory, onFailure } = nightGame.minigame;
+  if (onVictory !== 'a2_noc_trezalka' || onFailure !== 'a2_noc_prohra') staticProblems.push(`${NIGHT_GAME} leads to ${onVictory} / ${onFailure}`);
+  const choices = night.choices ?? [];
+  if (choices.length !== 2 || choices[1].next !== NIGHT_GAME || choices[0].next !== 'a2_noc_bludicky' || F.followUp(story, story.scenes.get('a2_noc_bludicky'), new Map()).id !== NIGHT_GAME) {
+    staticProblems.push(`a2_noc's choices don't both reach ${NIGHT_GAME} (the swamp one through a2_noc_bludicky)`);
+  }
+  const lose = story.scenes.get(onFailure);
+  const retry = (lose?.choices ?? []).filter((c) => c.next === NIGHT_GAME);
+  const giveUp = (lose?.choices ?? []).filter((c) => c.next !== NIGHT_GAME);
+  if (lose?.choices?.length !== 2 || retry.length !== 1 || giveUp.length !== 1 || giveUp[0].next !== 'a2_noc_rano'
+    || JSON.stringify(giveUp[0].set) !== '["noc_prohra"]' || giveUp[0].add !== undefined || lose.choices.some((c) => c.giveUp !== undefined)) {
+    staticProblems.push(`${onFailure}: not exactly a retry and a give-up to a2_noc_rano that sets only noc_prohra (no add, no giveUp)`);
+  }
+  const rano = story.scenes.get('a2_noc_rano');
+  if (!rano || rano.set !== undefined || rano.add !== undefined || F.followUp(story, rano, new Map()).id !== 'a2_cesta') {
+    staticProblems.push('a2_noc_rano sets or adds something, or doesn\'t lead to a2_cesta');
+  }
+}
 if (staticProblems.length) staticProblems.forEach(textFail);
-else ok('static: no if reads its own scene\'s set or a finale name; Rubínka only with vedma; times of day only where allowed; headings ≤ 40; retries change nothing; the cub count in the badger texts');
+else ok('static: no if reads its own scene\'s set or a finale name; Rubínka only with vedma; times of day only where allowed; headings ≤ 40; retries change nothing; the cub count in the badger texts; the night search\'s game, lose screen and give-up');
 
 // --- the walk ---------------------------------------------------------------------------------------------------
 const key = (scene, line, memory) => `${scene.id}:${line}:${[...memory].filter(([, v]) => v).sort().join(',')}`;
@@ -155,6 +194,16 @@ const problem = (message) => {
 const get = (memory, name) => memory.get(name) ?? 0;
 
 function enter(id, memory, taps, from = null) {
+  if (id === 'vedma_vitani') { // a pass-through for most: judged before resolveEntry walks it
+    const want = VEDMA_LINES(memory);
+    const shown = F.visibleLines(story.scenes.get('vedma_vitani'), memory).join(',');
+    const v1 = story.scenes.get('vedma_01');
+    const shownV1 = F.visibleLines(v1, F.applyChanges(memory, v1)).join(',');
+    vedmaVisits += 1;
+    if (shown !== want.vitani || shownV1 !== want.vedma) {
+      problem(`the vědma shows vedma_vitani ${shown || 'none'} and vedma_01 ${shownV1}, not ${want.vitani || 'none'} and ${want.vedma} (noc ${get(memory, 'noc')}, amulet ${get(memory, 'amulet')}, slib ${get(memory, 'slib')})`);
+    }
+  }
   const land = F.resolveEntry(story, id, memory);
   if (land.dead) return problem(`dead end into ${id}`);
   const m = land.memory;
@@ -187,6 +236,13 @@ function enter(id, memory, taps, from = null) {
     if (memory.get('noc')) problem('the night twice');
     if (get(m, 'pul') % 2 !== 1) problem(`the night doesn't take the next morning (pul ${get(m, 'pul')} after it)`);
   }
+  // The night search (D51): the amulets only through its victory; the give-up's flag only from its lose screen, never
+  // with the amulets; the night's half-day the same whatever the game's outcome.
+  if (get(m, 'amulet') && !get(memory, 'amulet') && !(sid === 'a2_noc_trezalka' && from === NIGHT_GAME)) problem(`amulet set by ${sid} (from ${from}), not by ${NIGHT_GAME}'s victory`);
+  if (get(m, 'noc_prohra') && !get(memory, 'noc_prohra') && !(sid === 'a2_noc_rano' && from === 'a2_noc_prohra')) problem(`noc_prohra set by ${sid} (from ${from})`);
+  if (get(m, 'noc_prohra') && get(m, 'amulet')) problem(`noc_prohra and amulet both at ${sid}`);
+  if ((sid === 'a2_noc_trezalka' || sid === 'a2_noc_rano') && (!get(m, 'noc') || get(m, 'pul') % 2 !== 1)) problem(`${sid} at pul ${get(m, 'pul')} (noc ${get(m, 'noc')})`);
+  if (sid === 'a2_noc_rano') nightsGivenUp += 1;
   if (sid === 'a2_unos') {
     if (memory.get('unos')) problem('Bezzubka taken twice');
     if (get(m, 'pul') !== 6) problem(`Bezzubka taken at pul ${get(m, 'pul')}`);
@@ -296,4 +352,5 @@ if (problems > 20) fail(`… and ${problems - 20} more`);
 if (!problems && !unseen.length) ok(`walk: ${states} states, ${endings} endings on a2_konec; every line shown; the calendar, the night, the abduction, Triglav and the picks hold`);
 if (endings === 0) fail('no path reaches a2_konec');
 for (const [event, count] of returns) if (count === 0) fail(`no path comes back to ${event} after giving up its rescue`);
+if (nightsGivenUp === 0 || vedmaVisits === 0) fail(`no path gives up the night (${nightsGivenUp}) or visits the vědma (${vedmaVisits})`);
 process.exit(failures ? 1 : 0);
