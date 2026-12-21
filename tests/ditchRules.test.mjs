@@ -49,25 +49,35 @@ t('normalize: the defaults per level unchanged (trap windows, slack, uses, densi
   }
   assert.deepEqual([R.normalize({}, 'easy').slack, R.normalize({}, 'normal').slack, R.normalize({}, 'hard').slack], [10, 4, 2]);
   assert.deepEqual([R.normalize({}, 'easy').uses, R.normalize({}, 'normal').uses, R.normalize({}, 'hard').uses], [3, 2, 1]);
+  // D49: the ditch winds and the dragons force a detour; Normální takes Sára's densities and her trap window's low end.
+  assert.deepEqual(R.LEVELS.map((l) => R.normalize({}, l).wind), [1, 3, 4]);
+  assert.deepEqual(R.LEVELS.map((l) => R.normalize({}, l).squeeze), [0, 2, 3]);
+  assert.deepEqual(R.LEVELS.map((l) => R.normalize({}, l).trapWindow), [[-9, -4], [2, 30], [2, 30]]);
+  assert.deepEqual(R.normalize({}, 'normal').density, { iris: 0.3, obstacle: 0.25 });
+  assert.deepEqual(R.normalize({}, 'hard').density, { iris: 0.3, obstacle: 0.28 });
+  assert.equal(R.normalize({}).rows, 6);
+  assert.equal(R.normalize({}).sizes.vila, 175);
   assert.equal(R.normalize({}, 'nonsense').level, 'normal');
 });
 t('normalize: ranges clamped, whole-number keys take whole numbers only (1.5 / 8.5 / 4.5 → the default)', () => {
-  const c = R.normalize({ cols: 99, rows: 1, uses: 7, slack: 50, dragonSpeed: 9999, waterSeconds: 0, density: { iris: 0.9, obstacle: 0 } });
-  assert.deepEqual([c.cols, c.rows, c.uses, c.slack, c.dragonSpeed, c.waterSeconds], [10, 4, 3, 10, 1800, 0.03]);
+  const c = R.normalize({ cols: 99, rows: 1, uses: 7, slack: 50, dragonSpeed: 9999, waterSeconds: 0, density: { iris: 0.9, obstacle: 0 }, wind: 0, squeeze: -1 });
+  assert.deepEqual([c.cols, c.rows, c.uses, c.slack, c.dragonSpeed, c.waterSeconds, c.wind, c.squeeze], [10, 4, 3, 10, 1800, 0.03, 1, 0]);
   assert.deepEqual(c.density, { iris: 0.35, obstacle: 0.12 });
-  const f = R.normalize({ cols: 8.5, rows: 4.5, uses: 1.5, slack: 2.5, trapWindow: [0.5, 2] });
-  assert.deepEqual([f.cols, f.rows, f.uses, f.slack], [9, 5, 2, 4]);
-  assert.deepEqual(f.trapWindow, [-1, 5]);
-  const typo = R.normalize({ cols: '9', dragonSpeed: 'fast', gridLines: 'yes', newMeadow: 'true', density: 'x', trapWindow: [5, 4] });
-  assert.deepEqual([typo.cols, typo.dragonSpeed, typo.gridLines, typo.newMeadow, typo.trapWindow], [9, 1200, true, false, [-1, 5]]);
+  const hi = R.normalize({ rows: 7, wind: 9, squeeze: 7 });
+  assert.deepEqual([hi.rows, hi.wind, hi.squeeze], [6, 5, 4]);
+  const f = R.normalize({ cols: 8.5, rows: 4.5, uses: 1.5, slack: 2.5, trapWindow: [0.5, 2], wind: 2.5, squeeze: 1.5 });
+  assert.deepEqual([f.cols, f.rows, f.uses, f.slack, f.wind, f.squeeze], [9, 6, 2, 4, 3, 2]);
+  assert.deepEqual(f.trapWindow, [2, 30]);
+  const typo = R.normalize({ cols: '9', dragonSpeed: 'fast', gridLines: 'yes', newMeadow: 'true', density: 'x', trapWindow: [5, 4], wind: '4', squeeze: null });
+  assert.deepEqual([typo.cols, typo.dragonSpeed, typo.gridLines, typo.newMeadow, typo.trapWindow, typo.wind, typo.squeeze], [9, 1200, true, false, [2, 30], 3, 2]);
   assert.equal(R.normalize({ gridLines: false }).gridLines, false);
   assert.equal(R.normalize({ newMeadow: true }).newMeadow, true);
 });
-t('normalize: the trap window clamped into (1 − slack)…6 for every slack 2–10, so trap ≥ 1; Lehká at slack 2 → [−1, −1]', () => {
+t('normalize: the trap window clamped into (1 − slack)…30 for every slack 2–10, so trap ≥ 1; Lehká at slack 2 → [−1, −1]', () => {
   for (let slack = 2; slack <= 10; slack += 1) {
     for (const level of R.LEVELS) {
-      const c = R.normalize({ slack, trapWindow: [-9, 9] }, level);
-      assert.deepEqual(c.trapWindow, [1 - slack, 6]);
+      const c = R.normalize({ slack, trapWindow: [-9, 40] }, level);
+      assert.deepEqual(c.trapWindow, [1 - slack, 30]);
       assert.ok(c.trapWindow[0] + c.slack >= 1);
     }
   }
@@ -75,13 +85,15 @@ t('normalize: the trap window clamped into (1 − slack)…6 for every slack 2�
 });
 t('normalize: a bare value means every level; a level table only its own level', () => {
   for (const level of R.LEVELS) {
-    const c = R.normalize({ uses: 3, slack: 6, density: { iris: 0.3, obstacle: 0.2 }, trapWindow: [0, 2] }, level);
-    assert.deepEqual([c.uses, c.slack, c.density, c.trapWindow], [3, 6, { iris: 0.3, obstacle: 0.2 }, [0, 2]]);
+    const c = R.normalize({ uses: 3, slack: 6, density: { iris: 0.3, obstacle: 0.2 }, trapWindow: [0, 2], wind: 2, squeeze: 1 }, level);
+    assert.deepEqual([c.uses, c.slack, c.density, c.trapWindow, c.wind, c.squeeze], [3, 6, { iris: 0.3, obstacle: 0.2 }, [0, 2], 2, 1]);
   }
+  const w = R.normalize({ wind: { hard: 5 }, squeeze: { hard: 4 } }, 'normal');
+  assert.deepEqual([w.wind, w.squeeze], [3, 2]);
   const t1 = R.normalize({ slack: { hard: 5 }, density: { hard: { iris: 0.3 } } }, 'normal');
   assert.deepEqual([t1.slack, t1.density], [4, R.DEFAULTS.density.normal]);
   const t2 = R.normalize({ slack: { hard: 5 }, density: { hard: { iris: 0.3 } } }, 'hard');
-  assert.deepEqual([t2.slack, t2.density.iris, t2.density.obstacle], [5, 0.3, 0.22]);
+  assert.deepEqual([t2.slack, t2.density.iris, t2.density.obstacle], [5, 0.3, 0.28]);
 });
 t('normalize: seed reduced to 32 bits (−1 → 4294967295, 2³² + 5 → 5), else missing; sizes typos', () => {
   assert.equal(R.normalize({ seed: -1 }).seed, 4294967295);
@@ -93,15 +105,17 @@ t('normalize: seed reduced to 32 bits (−1 → 4294967295, 2³² + 5 → 5), el
   assert.equal(R.normalize({ sizes: { dragon: 1.8 } }).sizes.dragon, 1.8);
   assert.equal(R.normalize({ sizes: { vila: 250 } }).sizes.vila, R.VILA_MAX);
   assert.equal(R.normalize({ sizes: { vila: 50 } }).sizes.vila, 120);
-  assert.equal(R.normalize({ sizes: { vila: 'tall' } }).sizes.vila, 180);
+  assert.equal(R.normalize({ sizes: { vila: 'tall' } }).sizes.vila, 175);
   assert.deepEqual(R.normalize({ dragons: [] }).dragons, R.DEFAULTS.dragons, 'config.dragons dropped');
   assert.notEqual(R.normalize({}).dragons[0], R.DEFAULTS.dragons[0], 'copies, never DEFAULTS itself');
 });
 t('normalize: the game\'s own lines given a number, an object or null → the defaults', () => {
   for (const bad of [5, { a: 1 }, null]) {
-    const c = R.normalize({ labels: { start: bad, kosatce: bad, noMoves: bad, outOfMoves: bad } });
+    const c = R.normalize({ labels: Object.fromEntries(Object.keys(R.DEFAULTS.labels).map((key) => [key, bad])) });
     assert.deepEqual(c.labels, R.DEFAULTS.labels);
   }
+  assert.equal(R.normalize({ labels: { help2: 'Kosatce ne!' } }).labels.help2, 'Kosatce ne!');
+  for (const key of ['helpTitle', 'help1', 'help2', 'help3', 'helpClose', 'helpButton']) assert.equal(typeof R.DEFAULTS.labels[key], 'string');
   assert.equal(R.normalize({ labels: { kosatce: 'Ne!' } }).labels.kosatce, 'Ne!');
 });
 t('meadowKey: only the generator\'s inputs (labels, sizes, sounds, assets ignored)', () => {
@@ -111,21 +125,30 @@ t('meadowKey: only the generator\'s inputs (labels, sizes, sounds, assets ignore
   assert.notEqual(R.meadowKey(a, 'normal'), R.meadowKey(a, 'hard'));
   assert.notEqual(R.meadowKey(a, 'normal'), R.meadowKey(R.normalize({ cols: 10 }), 'normal'));
   assert.notEqual(R.meadowKey(a, 'normal'), R.meadowKey(R.normalize({ slack: 5 }), 'normal'));
+  assert.notEqual(R.meadowKey(a, 'normal'), R.meadowKey(R.normalize({ wind: 4 }), 'normal'));
+  assert.notEqual(R.meadowKey(a, 'normal'), R.meadowKey(R.normalize({ squeeze: 1 }), 'normal'));
 });
 
 // ------------------------------------------------------------------ layout ---
 
 const { SIZES } = R;
-t('SIZES: every allowed cols × rows (8–10 × 4–5)', () => assert.equal(SIZES.length, 6));
+t('SIZES: every allowed cols × rows (8–10 × 4–6)', () => assert.equal(SIZES.length, 9));
+// The tallest picture of each kind above its cell's centre at tile width W (its art box's height).
+const tallest = (kinds, W) => Math.max(...kinds.flatMap((kind) => R.OBJECTS[kind].map((pic) => R.artBox(pic, W).height)));
+const OBSTACLE_KINDS = ['brushwood', 'boulder', 'stump'];
 t('layout: for every size the diamond fits the field, the controls stay left of it, the víla and cell (0, 0) under the bar', () => {
   for (const [cols, rows] of SIZES) {
     const L = R.layout(R.normalize({ cols, rows }));
     const { iso, W } = L;
     const left = iso.toScreen(0, rows);
     const bottom = iso.toScreen(cols, rows);
-    assert.ok(Math.abs(iso.toScreen(0, 0).y - 170) < 1e-9 && Math.abs(bottom.y - 590) < 1e-9 && Math.abs(left.x - 146) < 1e-9);
+    // The bottom and left vertices fixed for every size; up to 5 rows the top at 170 (as D47), a sixth row added on the
+    // upper-right side at the 5-row tile width (D49: today's cells keep their place, the tiles their size).
+    assert.ok(Math.abs(bottom.y - 590) < 1e-9 && Math.abs(left.x - 146) < 1e-9);
+    if (rows <= 5) assert.ok(Math.abs(iso.toScreen(0, 0).y - 170) < 1e-9);
+    else assert.ok(Math.abs(W - R.layout(R.normalize({ cols, rows: 5 })).W) < 1e-9, `${cols}×6 keeps ${cols}×5's tiles`);
     assert.ok(iso.toScreen(cols, 0).x < R.FIELD_WIDTH, 'the right vertex in the field');
-    for (const strip of Object.values(L.strips)) for (const p of strip) assert.ok(p.y <= R.FIELD_HEIGHT + 3 && p.x >= 0 && p.x <= R.FIELD_WIDTH, `${cols}×${rows} strip`);
+    for (const strip of Object.values(L.strips)) for (const p of strip) assert.ok(p.y <= R.FIELD_HEIGHT + 3 && p.x >= 0 && p.x <= R.FIELD_WIDTH + 8, `${cols}×${rows} strip`);
     const edgeX = (y) => left.x + ((y - left.y) * (bottom.x - left.x)) / (bottom.y - left.y); // the lower-left edge
     for (const piece of [...L.tiles, L.undo]) {
       assert.ok(edgeX(piece.y) - (piece.x + piece.w) >= 8, `${cols}×${rows}: a control ${JSON.stringify(piece)} too near the diamond`);
@@ -133,7 +156,6 @@ t('layout: for every size the diamond fits the field, the controls stay left of 
     }
     const v = L.vila;
     assert.ok(v.y >= R.LAYOUT.bar + 4 && v.x >= 0 && v.x + v.w <= R.FIELD_WIDTH && v.feet <= R.FIELD_HEIGHT, `${cols}×${rows} víla`);
-    assert.equal(v.feet, 340, `${cols}×${rows}: her feet at 340 at the default height`);
     for (let col = 0; col < cols; col += 1) {
       for (let row = 0; row < rows; row += 1) {
         const c = iso.toScreen(col + 0.5, row + 0.5);
@@ -141,13 +163,32 @@ t('layout: for every size the diamond fits the field, the controls stay left of 
         assert.ok(!overlap, `${cols}×${rows}: cell ${col},${row}'s art box under the víla`);
       }
     }
-    assert.ok(iso.toScreen(0.5, 0.5).y - W / 2 >= R.LAYOUT.bar, `${cols}×${rows}: cell (0, 0)'s art under the bar`);
+    // Every cell but the far corner (always grass, D49) keeps the tallest object it may hold below the bar: irises
+    // inside, only obstacles in the first and last columns.
+    for (let col = 0; col < cols; col += 1) {
+      for (let row = 0; row < rows; row += 1) {
+        if (col === 0 && row === 0) continue;
+        const kinds = col === 0 || col === cols - 1 ? OBSTACLE_KINDS : ['iris', ...OBSTACLE_KINDS];
+        assert.ok(iso.toScreen(col + 0.5, row + 0.5).y - tallest(kinds, W) >= R.LAYOUT.bar, `${cols}×${rows}: cell (${col}, ${row})'s art under the bar`);
+      }
+    }
   }
+  // The grass rule is load-bearing: a boulder in the far corner would stand under the bar at 9×6.
+  const L96 = R.layout(R.normalize({ cols: 9, rows: 6 }));
+  assert.ok(L96.iso.toScreen(0.5, 0.5).y - tallest(['boulder'], L96.W) < R.LAYOUT.bar);
 });
-t('layout: VILA_MAX is the largest víla whose top stays at or below the bar + 4 at every size (203.5 with her 237×380 pictures)', () => {
-  const fits = (h) => SIZES.every(([c, r]) => R.vilaBox(h, c, r).y >= R.LAYOUT.bar + 4);
-  assert.ok(fits(R.VILA_MAX));
-  assert.ok(!fits(R.VILA_MAX + 0.5));
+t('layout: the víla is capped per size (vilaCap: the largest whose top stays ≥ the bar + 4); VILA_MAX the largest cap (203.5)', () => {
+  const caps = Object.fromEntries(SIZES.map(([c, r]) => [`${c}×${r}`, R.vilaCap(c, r)]));
+  for (const [c, r] of SIZES) {
+    const cap = R.vilaCap(c, r);
+    assert.ok(R.vilaBox(cap, c, r).y >= R.LAYOUT.bar + 4 && R.vilaBox(cap + 0.5, c, r).y < R.LAYOUT.bar + 4, `${c}×${r}`);
+    for (const vila of [120, 175, 203.5]) {
+      const v = R.layout(R.normalize({ cols: c, rows: r, sizes: { vila } })).vila;
+      assert.equal(v.h, Math.min(vila, cap));
+      assert.ok(v.y >= R.LAYOUT.bar + 4, `${c}×${r} at ${vila}`);
+    }
+  }
+  assert.deepEqual([caps['9×6'], caps['10×6'], caps['8×6'], caps['9×5'], caps['9×4']], [179.5, 192.5, 158.5, 203.5, 203.5]);
   assert.equal(R.VILA_MAX, 203.5);
 });
 t('objects: every picture drawn at its width and anchor stays within ±W/2 across and 0.5 W above to W/4 below the centre', () => {
@@ -285,14 +326,16 @@ t('dropTap: within 12 screen px inside the gap dropped, at 13 px or after the ga
 
 // --------------------------------------------------------------- generator ---
 
-t('generator: every meadow passes exactly the five rules (and no irises in the first and last columns)', () => {
+t('generator: every meadow passes exactly the six rules (no irises in the first and last columns, the far corner grass)', () => {
   for (const level of R.LEVELS) {
     const cfg = R.normalize({}, level);
     for (const m of MEADOWS[level]) {
       assert.equal(m.fallback, false, `${level} seed ${m.seed} fell back`);
       const { grid: g, uses: U, cheapest } = m;
       assert.equal(R.solve(g, U), cheapest);
-      assert.ok(cheapest >= m.cols + 1 && cheapest <= m.cols + 5, 'the cost window');
+      assert.ok(cheapest >= m.cols + cfg.wind && cheapest <= m.cols + cfg.wind + 4, 'the cost window');
+      assert.ok(cheapest - R.shortestAround(g) >= cfg.squeeze, 'the dragons force a detour');
+      assert.equal(g[0][0], R.GRASS, 'the far corner');
       assert.equal(m.moves, cheapest + cfg.slack);
       assert.ok(R.solve(g, U, { noDragons: true }) > m.moves, 'the dragons needed');
       assert.equal(R.solve(g, U, { allDragons: true }), cheapest, 'all three on a best ditch');
@@ -317,10 +360,10 @@ t('generator: the same seed gives the same meadow (layout, variants, marker row)
     }
   }
   const rows = new Set(MEADOWS.normal.map((m) => m.markerRow));
-  assert.deepEqual([...rows].sort(), [0, 1, 3, 4], 'every other row picked on some meadow');
+  assert.deepEqual([...rows].sort(), [0, 1, 3, 4, 5], 'every other row picked on some meadow');
 });
 t('generator: the candidates counted and bounded (average and maximum per level)', () => {
-  const limits = { easy: [115, 2000], normal: [120, 2000], hard: [165, 2000] };
+  const limits = { easy: [115, 1000], normal: [650, 3500], hard: [650, 3800] }; // measured: 95 / 766, 550 / 2686, 530 / 3014
   for (const level of R.LEVELS) {
     const c = MEADOWS[level].map((m) => m.candidates);
     const avg = c.reduce((a, b) => a + b, 0) / c.length;
@@ -354,6 +397,7 @@ t('fallback: for every cols × rows × level × uses: winnable, in the cost wind
         assert.ok(R.solve(g, U, { noDragons: true }) > m.moves);
         for (let d = 0; d < 3; d += 1) assert.equal(R.solve(g, U.map((u, i) => (i === d ? 0 : u))), Infinity, `dragon ${d}`);
         for (const row of g) assert.ok(row[0] !== R.IRIS && row.at(-1) !== R.IRIS);
+        assert.equal(g[0][0], R.GRASS, 'the far corner');
         for (let row = 0; row < rows; row += 1) assert.notEqual(R.dig(R.createState(m), 0, row).end, 'hopeless');
         assert.ok(R.greedy(g, U).moves - m.cheapest >= 1);
       }
@@ -361,8 +405,8 @@ t('fallback: for every cols × rows × level × uses: winnable, in the cost wind
   }
   assert.equal(warnings.length, runs, 'one console warning each');
 });
-t('fallback: the pinned in-range config falls back with the real cap (Lehká, window [4, 4], 8×5, seed 1)', () => {
-  const m = R.generate(R.normalize({ cols: 8, rows: 5, trapWindow: [4, 4] }, 'easy'), 1);
+t('fallback: the pinned in-range config falls back with the real cap (Lehká, squeeze 4, 8×5, seed 1)', () => {
+  const m = R.generate(R.normalize({ cols: 8, rows: 5, squeeze: 4 }, 'easy'), 1);
   assert.equal(m.fallback, true);
   assert.equal(m.candidates, R.MAX_CANDIDATES);
 });
@@ -387,6 +431,22 @@ t('solve: against a brute-force search over random 4×3 layouts (300 seeds)', ()
     };
     for (let r = 0; r < 3; r += 1) dfs(r, 0, U, new Set(), 1);
     assert.equal(R.solve(g, U), best, `seed ${seed}`);
+  }
+});
+t('shortestAround: against a brute-force search over random 4×3 layouts (300 seeds; obstacles free, irises walls)', () => {
+  for (let seed = 1; seed <= 300; seed += 1) {
+    const rnd = R.mulberry32(seed * 37);
+    const g = [...Array(3)].map(() => [...Array(4)].map(() => { const x = rnd(); return x < 0.3 ? 1 : x < 0.6 ? 2 + Math.floor(rnd() * 3) : 0; }));
+    let best = Infinity;
+    const dfs = (r, c, seen, len) => {
+      if (g[r][c] === 1 || seen.has(r * 4 + c)) return;
+      if (c === 3) { best = Math.min(best, len); return; }
+      seen.add(r * 4 + c);
+      for (const [a, b] of D4) if (r + a >= 0 && r + a < 3 && c + b >= 0 && c + b < 4) dfs(r + a, c + b, seen, len + 1);
+      seen.delete(r * 4 + c);
+    };
+    for (let r = 0; r < 3; r += 1) dfs(r, 0, new Set(), 1);
+    assert.equal(R.shortestAround(g), best, `seed ${seed}`);
   }
 });
 t('greedy: its middle-row start (the upper of two), its ties (grass before an obstacle, then the upper), its undo returning the use', () => {
@@ -574,6 +634,21 @@ t('readMemory / writeMemory: a fake storage; malformed and throwing storage read
   R.writeMemory(getter, { seed: 1, key: 'k', won: false, ended: false });
 });
 
+t('helpSeen / markHelpSeen: sessionStorage vn:ditchDig:help; an empty or throwing storage (its getter too) is "not seen", never throws', () => {
+  const store = new Map();
+  const fake = () => ({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) });
+  assert.equal(R.helpSeen(fake), false);
+  R.markHelpSeen(fake);
+  assert.equal(store.get(R.HELP_KEY), '1');
+  assert.equal(R.helpSeen(fake), true);
+  const throwing = () => ({ getItem: () => { throw new Error('x'); }, setItem: () => { throw new Error('x'); } });
+  assert.equal(R.helpSeen(throwing), false);
+  R.markHelpSeen(throwing);
+  const getterThrows = () => { throw new Error('SecurityError'); };
+  assert.equal(R.helpSeen(getterThrows), false);
+  R.markHelpSeen(getterThrows);
+});
+
 // ----------------------------------------------------------------- balance ---
 
 function play(m, kind, rnd, acc) {
@@ -716,11 +791,99 @@ function plannerPlay(m, rnd, acc) {
     left -= 1;
   }
 }
+// The adult (D49): counts the dots; looks for a ditch that fits the uses left among the simple routes round the irises
+// and round a spent dragon's obstacles up to H cells longer than the shortest such route, and follows a shortest one it
+// finds; none: digs along a shortest such route, planning again at every step; stuck, it undoes that cell and never digs
+// it again. H 0 a hasty adult, 2 one who thinks a detour through, 4 a careful adult (r41's lib.mjs).
+function adultPlay(m, H, rnd, acc) {
+  const g = m.grid;
+  const U = m.uses;
+  const Rw = m.rows;
+  const C = m.cols;
+  const path = [];
+  let left = m.moves;
+  const dead = new Set();
+  let plan = null;
+  const inG = (r, c) => r >= 0 && r < Rw && c >= 0 && c < C;
+  const starts = () => (path.length ? D4.map(([a, b]) => [path.at(-1)[0] + a, path.at(-1)[1] + b]) : [...Array(Rw).keys()].map((r) => [r, 0]));
+  // The routes from the ditch's end of at most `limit` cells over cells that aren't walls (irises, the ditch, dead cells,
+  // a spent dragon's obstacles); visit(route, obstacle counts). Returns the shortest such route's length.
+  const routes = (u, extra, visit) => {
+    const blocked = new Set([...path.map(([r, c]) => r * C + c), ...dead]);
+    const wall = (r, c) => g[r][c] === R.IRIS || blocked.has(r * C + c) || (g[r][c] >= R.OBSTACLE && u[g[r][c] - R.OBSTACLE] <= 0);
+    const d = Array.from({ length: Rw }, () => Array(C).fill(Infinity));
+    let fr = [];
+    for (let r = 0; r < Rw; r += 1) if (!wall(r, C - 1)) { d[r][C - 1] = 1; fr.push([r, C - 1]); }
+    while (fr.length) {
+      const nx = [];
+      for (const [r, c] of fr) for (const [a, b] of D4) {
+        const y = r + a;
+        const x = c + b;
+        if (!inG(y, x) || wall(y, x) || d[y][x] !== Infinity) continue;
+        d[y][x] = d[r][c] + 1;
+        nx.push([y, x]);
+      }
+      fr = nx;
+    }
+    let shortest = Infinity;
+    for (const [r, c] of starts()) if (inG(r, c) && !blocked.has(r * C + c)) shortest = Math.min(shortest, d[r][c]);
+    if (shortest === Infinity) return shortest;
+    const cnt = [0, 0, 0];
+    const route = [];
+    const vis = new Set(blocked);
+    let n = 0;
+    const go = (r, c) => {
+      if (!inG(r, c) || vis.has(r * C + c) || g[r][c] === R.IRIS || route.length + d[r][c] > shortest + extra || n > 200000) return;
+      const v = g[r][c];
+      if (v >= R.OBSTACLE) cnt[v - R.OBSTACLE] += 1;
+      route.push([r, c]);
+      vis.add(r * C + c);
+      if (c === C - 1) { n += 1; visit(route, cnt, shortest); } else for (const [a, b] of D4) go(r + a, c + b);
+      route.pop();
+      vis.delete(r * C + c);
+      if (v >= R.OBSTACLE) cnt[v - R.OBSTACLE] -= 1;
+    };
+    for (const [r, c] of starts()) go(r, c);
+    return shortest;
+  };
+  for (let guard = 0; guard < 400; guard += 1) {
+    if (path.length && path.at(-1)[1] === C - 1) return 'win';
+    if (left <= 0) return 'out';
+    if (R.isHopelessPath(g, U, path, left)) return 'hopeless';
+    const u = R.usesAfter(g, U, path);
+    if (!plan || !plan.feasible || !plan.cells.length) {
+      let best = Infinity;
+      let pick = [];
+      const blind = [];
+      routes(u, H, (route, cnt, shortest) => {
+        if (route.length === shortest) blind.push(route.slice());
+        if (cnt.every((k, i) => k <= u[i])) {
+          if (route.length < best) { best = route.length; pick = []; }
+          if (route.length === best) pick.push(route.slice());
+        }
+      });
+      if (pick.length) plan = { feasible: true, cells: pick[Math.floor(rnd() * pick.length)] };
+      else if (blind.length) plan = { feasible: false, cells: blind[Math.floor(rnd() * blind.length)] };
+      else plan = null;
+    }
+    const nxt = plan?.cells[0];
+    if (!nxt || (g[nxt[0]][nxt[1]] >= R.OBSTACLE && u[g[nxt[0]][nxt[1]] - R.OBSTACLE] <= 0)) {
+      if (path.length && R.canUndoPath(g, U, path, left)) { const q = path.pop(); dead.add(q[0] * C + q[1]); left -= 1; plan = null; continue; }
+      acc.refused += 1;
+      return 'stuck';
+    }
+    plan.cells.shift();
+    path.push(nxt);
+    left -= 1;
+  }
+  return 'cap';
+}
 {
   const rates = {};
   const acc = { refused: 0 };
   for (const level of R.LEVELS) {
-    const w = { greedy: 0, child: 0, wanderer: 0, onestep: 0, planner: 0, optimal: 0 };
+    const w = { greedy: 0, child: 0, wanderer: 0, onestep: 0, planner: 0, optimal: 0, adult0: 0, adult2: 0, adult4: 0 };
+    const ADULT_MEADOWS = 60; // the adults on the first 60 meadows × 5 runs (their search is the slow part)
     const meadows = MEADOWS[level];
     for (const m of meadows) {
       if (m.cheapest <= m.moves) w.optimal += 5;
@@ -728,30 +891,40 @@ function plannerPlay(m, rnd, acc) {
       for (let run = 0; run < 5; run += 1) {
         for (const kind of ['child', 'wanderer', 'onestep']) if (play(m, kind, R.mulberry32(m.seed / 7919 * 1000 + run), acc) === 'win') w[kind] += 1;
         if (plannerPlay(m, R.mulberry32(m.seed / 7919 * 1000 + run), acc) === 'win') w.planner += 1;
+        if (meadows.indexOf(m) < ADULT_MEADOWS) for (const H of [0, 2, 4]) if (adultPlay(m, H, R.mulberry32(m.seed / 7919 * 1000 + run), acc) === 'win') w[`adult${H}`] += 1;
       }
     }
-    rates[level] = Object.fromEntries(Object.entries(w).map(([k, v]) => [k, (100 * v) / (5 * meadows.length)]));
+    rates[level] = Object.fromEntries(Object.entries(w).map(([k, v]) => [k, (100 * v) / (5 * (k.startsWith('adult') ? Math.min(ADULT_MEADOWS, meadows.length) : meadows.length))]));
   }
   console.log(`     balance (${SEEDS} meadows × 5 runs): ${R.LEVELS.map((l) => `${l} ${Object.entries(rates[l]).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' ')}`).join(' | ')}`);
   const [E, N, H] = R.LEVELS.map((l) => rates[l]);
-  t('balance: optimal always wins; the greedy player (the obvious way) Lehká 100 %, Normální 30–46 %, Těžká 0 %', () => {
+  // D49's bands (measured on these meadows: the one-step child 72.4 / 19.7 / 14.8, the planner 98.8 / 37.9 / 18.5, the
+  // careful child 97.7 / 75.6 / 62.9, the wanderer 73.7 / 63.9 / 49.9, the adults (60 × 5) 100 / 62 / 44.7 at H 0,
+  // 100 / 78.7 / 50.7 at H 2, 100 / 100 / 94.7 at H 4).
+  t('balance: optimal always wins; the greedy player (the obvious way) Lehká 100 %, Normální and Těžká 0 % (Sára, 2026-12-21)', () => {
     for (const r of [E, N, H]) assert.equal(r.optimal, 100);
-    assert.equal(E.greedy, 100);
-    assert.ok(N.greedy >= 30 && N.greedy <= 46, `Normální ${N.greedy}`);
-    assert.equal(H.greedy, 0);
+    assert.deepEqual([E.greedy, N.greedy, H.greedy], [100, 0, 0]);
   });
-  t('balance: the one-step child (8-year-old) Lehká ≥ 65 %, Normální 28–50 %, Těžká 12–28 %, each ≥ 3 points apart', () => {
-    assert.ok(E.onestep >= 65 && N.onestep >= 28 && N.onestep <= 50 && H.onestep >= 12 && H.onestep <= 28, JSON.stringify([E.onestep, N.onestep, H.onestep]));
-    assert.ok(E.onestep - N.onestep >= 3 && N.onestep - H.onestep >= 3);
+  t('balance: the one-step child (8-year-old) Lehká ≥ 62 %, Normální 12–30 %, Těžká 12–22 % (Sára\'s ~15 % line), Lehká ≥ 30 above Normální, Normální ≥ 3 above Těžká', () => {
+    assert.ok(E.onestep >= 62 && N.onestep >= 12 && N.onestep <= 30 && H.onestep >= 12 && H.onestep <= 22, JSON.stringify([E.onestep, N.onestep, H.onestep]));
+    assert.ok(E.onestep - N.onestep >= 30 && N.onestep - H.onestep >= 3);
   });
-  t('balance: the careful child Lehká ≥ 90 %, Normální 55–80 %, Těžká 28–52 %, each ≥ 5 points apart; the wanderer below it, Těžká below its Normální', () => {
-    assert.ok(E.child >= 90 && N.child >= 55 && N.child <= 80 && H.child >= 28 && H.child <= 52, JSON.stringify([E.child, N.child, H.child]));
+  t('balance: the careful child (filtered) Lehká ≥ 92 %, Normální 65–86 %, Těžká 50–75 %, each ≥ 5 points apart; the wanderer below it, Těžká below its Normální', () => {
+    assert.ok(E.child >= 92 && N.child >= 65 && N.child <= 86 && H.child >= 50 && H.child <= 75, JSON.stringify([E.child, N.child, H.child]));
     assert.ok(E.child - N.child >= 5 && N.child - H.child >= 5);
     for (const r of [E, N, H]) assert.ok(r.wanderer < r.child);
     assert.ok(H.wanderer < N.wanderer);
   });
-  t('balance: the planner child (11-year-old) Normální ≥ 75 %, Těžká 25–50 % and ≥ 20 points below Normální', () => {
-    assert.ok(N.planner >= 75 && H.planner >= 25 && H.planner <= 50 && N.planner - H.planner >= 20, JSON.stringify([N.planner, H.planner]));
+  t('balance: the planner child (11-year-old) Lehká ≥ 92 %, Normální 28–50 %, Těžká 10–28 %, each ≥ 10 points below the level before', () => {
+    assert.ok(E.planner >= 92 && N.planner >= 28 && N.planner <= 50 && H.planner >= 10 && H.planner <= 28, JSON.stringify([E.planner, N.planner, H.planner]));
+    assert.ok(E.planner - N.planner >= 10 && N.planner - H.planner >= 10);
+  });
+  t('balance: the adults (D49): H 0 ≥ 97 / 50–75 / 32–56 %, H 2 ≥ 97 / 68–90 / 38–62 %, H 4 ≥ 97 / ≥ 92 / ≥ 85 %; a hasty adult never wins Normální more than 75 % (Sára: "příliš jednoduché")', () => {
+    const a = (k) => JSON.stringify([E[k], N[k], H[k]]);
+    assert.ok(E.adult0 >= 97 && N.adult0 >= 50 && N.adult0 <= 75 && H.adult0 >= 32 && H.adult0 <= 56, a('adult0'));
+    assert.ok(E.adult2 >= 97 && N.adult2 >= 68 && N.adult2 <= 90 && H.adult2 >= 38 && H.adult2 <= 62, a('adult2'));
+    assert.ok(E.adult4 >= 97 && N.adult4 >= 92 && H.adult4 >= 85, a('adult4'));
+    assert.ok(N.adult2 - H.adult2 >= 15, 'Těžká beats the thinking adult more often');
   });
   t('balance: no balance player ever meets a refused undo', () => {
     assert.equal(acc.refused, 0);

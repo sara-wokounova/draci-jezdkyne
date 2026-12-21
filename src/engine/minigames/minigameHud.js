@@ -6,6 +6,7 @@
  *  - Offer a "skip" button that lets the player bypass the minigame and pick
  *    the outcome (victory or failure) manually.
  *  - Show a result screen (victory / failure) with a continue button.
+ *  - For a game that gives one (setHelp), a "Jak hrát" card and a "?" button that reopens it (D49).
  *
  * The HUD is intentionally framework-free (plain DOM) so it matches the rest of
  * the engine's UI layer, which is also plain DOM on top of the Pixi canvas.
@@ -53,6 +54,7 @@ export class MinigameHud {
           <span class="mg-score"></span>
           <span class="mg-status"></span>
         </span>
+        <button class="mg-help-btn control-button hidden" type="button">?</button>
         ${options.allowSkip === false ? '' : '<button class="mg-skip-btn control-button" type="button"></button>'}
       </div>
 
@@ -63,6 +65,12 @@ export class MinigameHud {
           <button class="mg-skip-lose choice-button" type="button" data-outcome="failure"></button>
           <button class="mg-skip-cancel control-button" type="button"></button>
         </div>
+      </div>
+
+      <div class="mg-help glass-panel hidden" role="dialog" aria-modal="true" aria-labelledby="mg-help-title">
+        <h2 class="mg-help-title" id="mg-help-title"></h2>
+        <ol class="mg-help-points"></ol>
+        <button class="mg-help-close choice-button" type="button"></button>
       </div>
 
       <div class="mg-result glass-panel hidden" role="dialog" aria-modal="true">
@@ -102,8 +110,16 @@ export class MinigameHud {
     this.resultHits = el.querySelector('.mg-result-hits');
     this.resultContinue = el.querySelector('.mg-result-continue');
     this.instructionsEl = el.querySelector('.mg-instructions');
+    this.helpBtn = el.querySelector('.mg-help-btn');
+    this.helpEl = el.querySelector('.mg-help');
+    this.helpClose = el.querySelector('.mg-help-close');
+    this.helpFromButton = false;
+    this.helpEscape = (event) => {
+      if (event.key === 'Escape' && !event.repeat) this.closeHelp();
+    };
 
     this.skipBtn?.addEventListener('click', () => this.toggleSkipMenu(true));
+    this.helpBtn.addEventListener('click', () => this.openHelp(true));
     el.querySelector('.mg-skip-cancel')?.addEventListener('click', () => this.toggleSkipMenu(false));
     el.querySelectorAll('.mg-skip-menu [data-outcome]').forEach((button) => {
       button.addEventListener('click', () => this.skipHandler?.(button.dataset.outcome));
@@ -117,7 +133,56 @@ export class MinigameHud {
       keys: true,
     });
 
+    // The card follows the story tap that started the round: it closes only after a quiet moment, as the result does.
+    this.helpGuard = guardTaps(this.helpClose, { shown: () => this.helpOpen(), onPress: () => this.closeHelp(), keys: true });
+
     root.appendChild(el);
+  }
+
+  /**
+   * Give the HUD a "Jak hrát" card (D49) and show its "?" button. Strings are text, never markup; each point's picture
+   * is a DOM node the game builds.
+   * @param {{ title: string, close: string, button: string, points: { text: string, picture?: Node }[] }} help
+   */
+  setHelp({ title, close, button, points }) {
+    this.helpEl.querySelector('.mg-help-title').textContent = title;
+    this.helpClose.textContent = close;
+    this.helpBtn.setAttribute('aria-label', button);
+    this.helpBtn.title = button;
+    const list = this.helpEl.querySelector('.mg-help-points');
+    list.replaceChildren(...points.map(({ text, picture }) => {
+      const item = document.createElement('li');
+      if (picture) item.append(picture);
+      const p = document.createElement('p');
+      p.textContent = text;
+      item.append(p);
+      return item;
+    }));
+    this.helpBtn.classList.remove('hidden');
+  }
+
+  /** Open the card (from the "?" button: the focus goes back there when it closes). The game pauses while it is open. */
+  openHelp(fromButton = false) {
+    this.toggleSkipMenu(false);
+    this.helpFromButton = fromButton;
+    this.helpEl.classList.remove('hidden');
+    this.el.classList.add('mg-help-open');
+    document.addEventListener('keydown', this.helpEscape);
+    this.helpGuard.arm();
+    this.helpClose.focus?.();
+  }
+
+  closeHelp() {
+    if (!this.helpOpen()) return;
+    this.helpEl.classList.add('hidden');
+    this.el.classList.remove('mg-help-open');
+    document.removeEventListener('keydown', this.helpEscape);
+    if (this.helpFromButton) this.helpBtn.focus?.();
+    else this.helpClose.blur?.();
+  }
+
+  helpOpen() {
+    return !this.helpEl.classList.contains('hidden');
   }
 
   /** Register a callback fired when the player skips and chooses an outcome. */
@@ -165,6 +230,7 @@ export class MinigameHud {
   showResult(outcome, details, onContinue) {
     const isVictory = outcome === 'victory';
     this.toggleSkipMenu(false);
+    this.closeHelp();
     this.hideInstructions();
 
     this.el.classList.toggle('mg-result-victory', isVictory);
@@ -190,6 +256,8 @@ export class MinigameHud {
 
   destroy() {
     this.resultGuard.dispose();
+    this.helpGuard.dispose();
+    document.removeEventListener('keydown', this.helpEscape);
     this.el.remove();
   }
 }

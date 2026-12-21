@@ -15,6 +15,7 @@ export const HUD_TEXTS = {
 
 // The last run of this game in the tab (D47): sessionStorage, and module scope for a browser that refuses storage.
 let memoryCopy = null;
+let helpCopy = false; // the "Jak hrát" card shown in this page (D49), for a browser that refuses storage
 let lastInfo = null;
 const getStorage = () => window.sessionStorage; // read inside readMemory's try: with site data blocked this throws
 /** The last generated meadow's { seed, fallback } (the play-test page shows it), null until a run has generated one. */
@@ -37,6 +38,7 @@ const EFFECT_SECONDS = 0.3; // the impact flame or burst
 const STUMP_SECONDS = 0.4;
 const PUFF_SECONDS = 0.3;
 const FLASH_SECONDS = 0.35;
+const GLOW_SECONDS = 1.2; // a diggable cell's glow pulses once in this (D49)
 const PULSE_SECONDS = 0.3;
 const WOBBLE_SECONDS = 0.4;
 const MIN_HEIGHT = 10; // game px: a dragon's launch point always stays at least this far above its cell
@@ -87,7 +89,12 @@ export class DitchDigMinigame {
     this.tick = this.tick.bind(this);
     this.handleKey = this.handleKey.bind(this);
     this.handlePointer = this.handlePointer.bind(this);
-    this.skipOpened = () => { this.paused = true; }; // the guard re-arms even when no tick saw the menu open
+    this.skipOpened = () => { this.paused = true; }; // the guard re-arms even when no tick saw the menu (or card) open
+    this.hover = null; // the diggable cell under the mouse (D49), or null
+    this.mouse = null; // the mouse's last point in field px (never a touch's or a pen's)
+    this.cursor = '';
+    this.handleMove = this.handleMove.bind(this);
+    this.handleLeave = () => { this.mouse = null; };
   }
 
   async start() {
@@ -98,6 +105,16 @@ export class DitchDigMinigame {
     resumeAudio();
     for (const entry of Object.values(this.sounds)) if (entry) sound(entry.src);
     const loads = this.loadArt(); // started before the generation, so the first fetches are under way
+    // The "Jak hrát" card, once per tab before the first round (D49): opened and painted before the generation, which
+    // can hold a phone for a second or more, so that happens behind the card a child is reading.
+    this.hud.setHelp(this.helpCard());
+    if (!helpCopy && !R.helpSeen(getStorage)) {
+      helpCopy = true;
+      R.markHelpSeen(getStorage);
+      this.hud.openHelp();
+      this.paused = true;
+      await new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); });
+    }
     await new Promise((resolve) => { setTimeout(resolve, 0); });
     if (this.finished) return; // skipped: nothing generated, nothing remembered
     // This page's own last write first (storage may refuse writes yet still read an older value), else the tab's.
@@ -121,10 +138,14 @@ export class DitchDigMinigame {
         this.art.objects[kind].forEach((texture, variant) => { if (!texture) this.missing.add(R.missingKey(kind, variant)); });
       }
       this.build();
+      this.draw(); // the meadow, the víla and the tiles behind the "Jak hrát" card (no update draws while it is open)
       window.addEventListener('keydown', this.handleKey);
+      this.app.canvas.addEventListener('pointermove', this.handleMove);
+      this.app.canvas.addEventListener('pointerleave', this.handleLeave);
       this.app.canvas.addEventListener('pointerdown', this.handlePointer);
       this.app.canvas.addEventListener('pointerup', resumeAudio);
       this.hud.skipBtn?.addEventListener('click', this.skipOpened);
+      this.hud.helpBtn.addEventListener('click', this.skipOpened);
       this.quietSince = performance.now();
       this.app.ticker.add(this.tick);
     } catch (error) {
@@ -199,6 +220,7 @@ export class DitchDigMinigame {
     this.objects.sortableChildren = true;
     this.objectViews = new Map();
     this.markViews = new Map();
+    this.glowViews = new Map(); // the diggable cells' glow, just under each cell's marks (D49)
     for (let row = 0; row < rows; row += 1) {
       for (let col = 0; col < cols; col += 1) {
         const k = row * cols + col;
@@ -211,6 +233,11 @@ export class DitchDigMinigame {
           this.objects.addChild(view);
           this.objectViews.set(k, view);
         }
+        const glow = new Graphics();
+        glow.zIndex = depthKey(col, row) + 0.4;
+        glow.visible = false;
+        this.objects.addChild(glow);
+        this.glowViews.set(k, glow);
         const mark = new Graphics();
         mark.zIndex = depthKey(col, row) + 0.5;
         this.objects.addChild(mark);
@@ -257,6 +284,64 @@ export class DitchDigMinigame {
     view.addChild(text);
     view.kind = kind;
     return view;
+  }
+
+  /** The "Jak hrát" card (D49): the game's texts and three decorative pictures (the texts carry the meaning). */
+  helpCard() {
+    const { labels, dragons, uses } = this.cfg;
+    const el = (tag, className, text) => {
+      const e = document.createElement(tag);
+      if (className) e.className = className;
+      if (text) e.textContent = text;
+      return e;
+    };
+    const img = (src) => {
+      const i = el('img');
+      i.alt = '';
+      i.src = src;
+      return i;
+    };
+    const pic = (...children) => {
+      const box = el('div', 'mg-help-pic');
+      box.append(...children);
+      return box;
+    };
+    // 1: two ditch cells and the glowing one next to them, as the meadow draws them.
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '-4 -4 128 68');
+    svg.setAttribute('width', '128');
+    svg.setAttribute('height', '68');
+    const cell = (cx, cy, attrs) => {
+      const poly = document.createElementNS(ns, 'polygon');
+      poly.setAttribute('points', `${cx},${cy - 15} ${cx + 30},${cy} ${cx},${cy + 15} ${cx - 30},${cy}`);
+      for (const [k, v] of Object.entries(attrs)) poly.setAttribute(k, v);
+      svg.append(poly);
+    };
+    cell(30, 15, { fill: '#6b4a2c', stroke: '#4a3420', 'stroke-width': 3 });
+    cell(60, 30, { fill: '#6b4a2c', stroke: '#4a3420', 'stroke-width': 3 });
+    cell(90, 45, { fill: '#ffe27a', 'fill-opacity': 0.3, stroke: '#1b2433', 'stroke-width': 5, 'stroke-opacity': 0.55 });
+    cell(90, 45, { fill: 'none', stroke: '#ffe27a', 'stroke-width': 2.5 });
+    // 2: an iris crossed out.
+    // 3: each dragon with its obstacle and as many dots as the round gives it.
+    const tiles = dragons.map((dragon, d) => {
+      const tile = el('span', 'mg-help-tile');
+      if (dragon.frames?.fly0?.src) tile.append(img(dragon.frames.fly0.src));
+      const row = el('span');
+      row.append(img(R.OBJECTS[R.KINDS[R.OBSTACLE + d]][1].src), ...Array.from({ length: uses }, () => el('i', 'mg-help-dot')));
+      tile.append(row);
+      return tile;
+    });
+    return {
+      title: labels.helpTitle,
+      close: labels.helpClose,
+      button: labels.helpButton,
+      points: [
+        { text: labels.help1, picture: pic(svg) },
+        { text: labels.help2, picture: pic(img(R.OBJECTS.iris[0].src), el('span', 'mg-help-no', '✕')) },
+        { text: labels.help3, picture: pic(...tiles) },
+      ],
+    };
   }
 
   vilaView(texture) {
@@ -345,12 +430,39 @@ export class DitchDigMinigame {
     const passes = this.guardPasses(performance.now()); // every keydown moves the start guard on, repeats included
     // Not with a modifier (Alt+← and Cmd+← are the browser's Back), as the wisent game.
     if ((!KEYS.includes(event.key) && event.key !== ' ') || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === ' ' && event.target.closest?.('.minigame-hud button')) return; // Space presses "?" or the card's button
     event.preventDefault(); // no page scroll, no Back in the play-test page
     if (!passes || event.repeat || event.key === ' ') return;
     this.queue.push({ key: event.key, ts: event.timeStamp });
   }
 
+  /** The mouse's point for the hover (D49); a touch or a pen never hovers. */
+  handleMove(event) {
+    this.mouse = event.pointerType === 'mouse' ? this.fieldPoint(event) : null;
+  }
+
+  fieldPoint(event) {
+    const rect = this.app.canvas.getBoundingClientRect();
+    const scale = this.root.scale.x;
+    return { x: (event.clientX - rect.left - this.root.position.x) / scale, y: (event.clientY - rect.top - this.root.position.y) / scale };
+  }
+
+  /** The diggable cell a click at p would dig, as handle() decides: never inside Zasypat or a dragon tile. */
+  hoverCell(p) {
+    const inside = (r) => p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h;
+    if (inside(this.L.undo) || this.L.tiles.some(inside)) return null;
+    const cell = R.pickCell(this.L, this.state, p.x, p.y, this.missing);
+    return cell && R.allowed(this.state).some((c) => c.col === cell.col && c.row === cell.row) ? cell : null;
+  }
+
+  setCursor(cursor) {
+    if (this.cursor === cursor) return;
+    this.cursor = cursor;
+    this.app.canvas.style.cursor = cursor;
+  }
+
   handlePointer(event) {
+    if (event.pointerType !== 'mouse') this.mouse = null;
     // A right or middle click (or macOS's Ctrl-click, its context menu) would cost a move or a use.
     const passes = this.guardPasses(performance.now()); // any press moves the start guard on, as any key does
     if (event.button !== 0 || event.ctrlKey) return;
@@ -677,8 +789,15 @@ export class DitchDigMinigame {
     const diggable = outlines ? R.allowed(state) : [];
     // The marks only when something about them changed or a flash or puff is playing (45 Graphics a frame otherwise).
     const animating = [...this.marks.values()].some((m) => t - m.flash < FLASH_SECONDS || t - m.puff < PUFF_SECONDS);
-    const marksKey = `${diggable.map((c) => c.row * cols + c.col).join(',')}|${this.marker.shown}|${this.marker.row}|${state.ditch.join(';')}`;
-    if (animating || this.marksDrawn !== marksKey) this.drawMarks(diggable, outlines);
+    const hover = this.hover ? this.hover.row * cols + this.hover.col : -1;
+    const marksKey = `${diggable.map((c) => c.row * cols + c.col).join(',')}|${this.marker.shown}|${this.marker.row}|${state.ditch.join(';')}|${hover}|${scale}`;
+    if (animating || this.marksDrawn !== marksKey) this.drawMarks(diggable, outlines, scale);
+    // The glow pulses without being redrawn; the hover's stays steady.
+    const pulse = 0.8 + 0.2 * Math.cos((2 * Math.PI * t) / GLOW_SECONDS);
+    for (const { col, row } of diggable) {
+      const k = row * cols + col;
+      this.glowViews.get(k).alpha = k === hover ? 1 : pulse;
+    }
     this.marksDrawn = animating ? '' : marksKey;
     this.drawWin();
     this.drawVila(scale);
@@ -689,7 +808,7 @@ export class DitchDigMinigame {
 
   /** Each cell's marks: the diggable cells' soft outlines, the keys' marker, a red flash, a puff of earth; and the
    *  objects in the ditch hidden. */
-  drawMarks(diggable, outlines) {
+  drawMarks(diggable, outlines, scale) {
     const { state, L, t } = this;
     const { iso, cols, rows } = L;
     for (let row = 0; row < rows; row += 1) {
@@ -699,9 +818,17 @@ export class DitchDigMinigame {
         if (view) view.visible = !R.inDitch(state, col, row);
         const g = this.markViews.get(k).clear();
         const corners = diamond(col, row, iso).flatMap((p) => [p.x, p.y]);
-        if (diggable.some((c) => c.col === col && c.row === row)) g.poly(corners).stroke({ color: 0xffffff, width: 2, alpha: 0.55 });
+        // A diggable cell's glow (D49): a soft gold fill, a dark halo and a bright gold line, the lines in screen px.
+        const glow = this.glowViews.get(k).clear();
+        glow.visible = diggable.some((c) => c.col === col && c.row === row);
+        if (glow.visible) {
+          const hovered = this.hover?.col === col && this.hover?.row === row;
+          glow.poly(corners).fill({ color: 0xffe27a, alpha: hovered ? 0.55 : 0.3 });
+          glow.poly(corners).stroke({ color: 0x1b2433, width: 7 / scale, alpha: 0.55 });
+          glow.poly(corners).stroke({ color: 0xffe27a, width: (hovered ? 5 : 3) / scale, alpha: 1 });
+        }
         if (this.marker.shown && !state.ditch.length && col === 0 && row === this.marker.row && outlines) {
-          g.poly(corners).stroke({ color: 0xffe27a, width: 4, alpha: 0.95 });
+          g.poly(corners).stroke({ color: 0xffffff, width: 5 / scale, alpha: 0.95 }); // white: it shows on the gold glow
         }
         const m = this.marks.get(k);
         if (m && t - m.flash < FLASH_SECONDS) g.poly(corners).stroke({ color: 0xff3b30, width: 4, alpha: 1 - (t - m.flash) / FLASH_SECONDS });
@@ -884,9 +1011,14 @@ export class DitchDigMinigame {
     if (this.finished) return;
     const { width, height } = this.app.screen;
     if (!(width > 0 && height > 0)) return;
-    if ((this.touch && height > width) || this.hud.skipMenuOpen()) {
+    if ((this.touch && height > width) || this.hud.skipMenuOpen() || this.hud.helpOpen()) {
       this.queue = [];
       this.paused = true;
+      // draw() doesn't run while paused: the glows and the hover are input's, so they go now (D49).
+      for (const glow of this.glowViews.values()) glow.visible = false;
+      this.marksDrawn = '';
+      this.hover = null;
+      this.setCursor('');
       this.fitField(); // the field follows a resize behind the skip menu too
       return;
     }
@@ -908,6 +1040,8 @@ export class DitchDigMinigame {
       if (this.inputDropped()) break; // the rest dropped too (the hold began, or the round ended)
       this.handle(item);
     }
+    this.hover = this.mouse && !this.inputDropped() ? this.hoverCell(this.mouse) : null;
+    this.setCursor(this.hover ? 'pointer' : '');
     this.advanceActs(dt);
     if (this.end && this.t >= this.end.resultAt) {
       this.complete(this.state.outcome);
@@ -934,7 +1068,11 @@ export class DitchDigMinigame {
     window.removeEventListener('keydown', this.handleKey);
     this.app.canvas.removeEventListener('pointerdown', this.handlePointer);
     this.app.canvas.removeEventListener('pointerup', resumeAudio);
+    this.app.canvas.removeEventListener('pointermove', this.handleMove);
+    this.app.canvas.removeEventListener('pointerleave', this.handleLeave);
     this.hud.skipBtn?.removeEventListener('click', this.skipOpened);
+    this.hud.helpBtn?.removeEventListener('click', this.skipOpened);
+    this.setCursor('');
   }
 
   destroy() {

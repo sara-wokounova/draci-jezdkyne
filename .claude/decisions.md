@@ -1547,3 +1547,57 @@ anchor and share), the víla's pictures filling her box. The
 browser checks' fail-before: `tests/mutate/ditchBrowser.mutate.mjs` (44 mutations of the game and the page, each failing
 the check it is for, on a copy of the working tree served by its own Vite; a control run of those checks first), and the
 test run on the code before the feature (every check fails but one: the other pages' look, a regression guard).
+
+## D49 — The víly's ditch after Sára's play-test: winding meadows where the dragons force a choice, a sixth row, a "Jak hrát" card, glowing cells (2026-12-21) — Accepted
+Supersedes: D47's rule 1 window (cols + 1 … cols + 5), its trap window's cap 6, its Normální and Těžká values, its
+default 9 × 5 and víla height 180, and its "no change to inputController.js"; Sára's ~40 % rule for the obvious way on
+Normální (2026-11-18).
+Decision:
+- The generator (ditchRules.js): rule 1's window becomes `cols + wind` … `cols + wind + 4`, and a rule 6: the cheapest
+  ditch is at least `squeeze` cells longer than the shortest way round the irises with the obstacles free
+  (`shortestAround`), so every shorter way overspends some dragon and the player chooses which obstacles to clear. Both
+  per level (`wind` 1 / 3 / 4, `squeeze` 0 / 2 / 3), whole numbers (1–5, 0–4), in `meadowKey`. The cheap checks come
+  first (`shortestAround` before `solve`). Normální takes Sára's densities (0.30 / 0.25), Těžká 0.30 / 0.28; the trap
+  windows Normální and Těžká [2, 30] (the obvious way always loses; Sára: "to je v poradku"), their ends clamped into
+  1 − slack … 30. Uses and spare moves unchanged. Normální's `wind` 3 and `squeeze` 2 are provisional until Sára's
+  play-test with children ("necham to vyzkouset"); the play-test page's sliders reach every value.
+- The layout: the default is 9 × 6 (`rows` 4–6). The tile width is the 5-row diamond's for that many columns
+  (`diamondOf`), the bottom and left vertices fixed, so the sixth row lies on the diamond's upper-right side over the
+  painting's empty wet band and the 5-row meadow's cells keep their place and size (W 120 at 9 columns; the top vertex
+  140). The far corner (row 0, column 0) is always grass (a boulder there would stand 10 game px under the HUD's bar at
+  568×270). The víla is capped per size (`vilaCap`: her top ≥ the bar + 4; 9 × 6 179.5) and defaults to 175 (her feet
+  at 316 at 9 × 6).
+- Every diggable cell glows (a gold fill, a dark halo and a gold line, the lines in screen px, pulsing over 1.2 s, over
+  its own object); with a mouse the diggable cell a click would dig glows steady and stronger and the cursor is a
+  pointer (never by touch or pen; not over Zasypat or a tile). While paused the glows and the hover go. The keys'
+  marker is white.
+- A "Jak hrát" card (minigameHud.js `setHelp` / `openHelp` / `closeHelp` / `helpOpen`, for any game that gives one):
+  three points with pictures (the Fable agent's texts: "Klepni na svítící políčko vedle strouhy.", "Kosatce obejdi.
+  Víly je mají rády.", "Drak odklidí jen svou překážku. Kolik teček, tolikrát pomůže."; "Jak hrát"; "Jdu kopat!"),
+  once per tab before the first round (`vn:ditchDig:help` in sessionStorage), opened and painted before the meadow is
+  generated, and from a "?" button in the HUD's top bar. The round pauses while it is open, as under the skip menu (the
+  start guard re-armed after). Its button closes it after 500 ms of quiet (guardTaps), Esc too; only its points scroll,
+  so the button stays on the screen; the top bar hides under it. `inputController.js` and the play-test page let Enter
+  and Space through to the card's buttons.
+- The play-test page: two sliders, "Klikatost" (`wind=`) and "Objížďka kvůli drakům" (`squeeze=`), the trap sliders to
+  30, the rows select 4 / 5 / 6 (default 6).
+Why: Sára after her play-test (2026-12-21): "i takhle je to prilis jednoduche" (with her slider values), "neni uplne
+jasne, co ma hrac delat… kliknout na ctverce… kosatce… omezeny pocet pouziti", "zvyraznit ctverce na ktere je mozne
+kliknout", "na pocitaci… ctever… nad nim mys", "jeste jeden radek vpravo nahore"; her answers 1 b (more complex
+meadows, the spare moves kept), 2 b (the row only without smaller tiles), 3 a (a card, once per session, a "?" that
+pauses). Measured (`C:\tmp\claude\ditch-fix\r41\`): with her values the shortest way round the irises fit the dots on 79 %
+of meadows and the cheapest ditch was 1–2 cells longer than a straight row on 78 %; adult models (counting the dots,
+looking for a fitting route up to H cells longer than the shortest way round: H 0 hasty, 2 a detour thought through, 4
+careful) won 96.7 / 98.7 / 100 %. The plan went through 2 disprover rounds (stopped there to make it playable for
+Sára's niece; the review panel comes with the review).
+Consequences: balance at 9 × 6 (150 meadows × 5 runs; the adults on 60 × 5), Lehká / Normální / Těžká: the obvious way
+100 / 0 / 0 %, the one-step child (8) 72.4 / 19.7 / 14.8 %, the planner child (11) 98.8 / 37.9 / 18.5 %, the careful
+and the wanderer (filtered models: they know which cells still lead on) 97.7 / 75.6 / 62.9 and 73.7 / 63.9 / 49.9 %,
+the adults 100 / 62.0 / 44.7 (H 0), 100 / 78.7 / 50.7 (H 2), 100 / 100 / 94.7 % (H 4): a careful adult still wins
+Normální (full information, no clock); the thinking is now needed. Normální is hard for children too (the story's
+default difficulty). Generation is 4.5–9× slower on Normální than before (~1.4–3 s on a phone at worst, once a round;
+behind the card on a tab's first round; issues.md); no fallback at 9 × 6 in 500 seeds per level, ~1 in 10 000
+estimated; 4-row meadows fall back often on Normální and Těžká (the page says so). At 130 % text on the smallest
+phone the far corner's centre lies under the HUD's bar (it stays tappable lower down and by keys; a question for Sára).
+The card's texts are Fable's drafts for Sára to rewrite. Old play-test links keep their own values (Sára's link of
+2026-12-21 plays trap [2, 6] at 9 × 5, 7.5 % fallbacks); a seed now gives another meadow.

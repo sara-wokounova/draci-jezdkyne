@@ -6,8 +6,9 @@
 // starts at the meadow's soggiest edge, where the water stands (column 0), and is dug one neighbouring cell at a time,
 // one move each; it wins on reaching the brook's bank, where the meadow drops to the brook (the last column). Zasypat (undo) fills the last cell back for a move and returns its obstacle and its dragon's use.
 // The round is lost when the moves run out, or as soon as the brook can't be reached within the moves left
-// (hopeless: exact, see isHopelessPath). The meadow is generated from a seed by five rules (generate), so a level's
-// difficulty is about the same on every meadow and every meadow can be won.
+// (hopeless: exact, see isHopelessPath). The meadow is generated from a seed by six rules (generate), so a level's
+// difficulty is about the same on every meadow and every meadow can be won; since D49 its ditch winds (`wind`) and the
+// dragons' uses force a detour round some obstacles (`squeeze`).
 import { isPlainObject } from './configRules.js';
 import { createIso, depthKey, fitDiamond, inArtRect, inSquare } from './isoGrid.js';
 
@@ -86,21 +87,37 @@ export const OBJECTS = {
 
 export const DEFAULTS = {
   cols: 9, // 8–10
-  rows: 5, // 4–5
+  rows: 6, // 4–6: the sixth row lies on the diamond's upper-right side, today's cells kept in place (D49)
   // The levels (Sára, 2026-11-17/18): per level, or one value for every level in a story config.
-  density: { easy: { iris: 0.18, obstacle: 0.16 }, normal: { iris: 0.22, obstacle: 0.2 }, hard: { iris: 0.25, obstacle: 0.22 } },
+  // Normální's are Sára's play-test values (2026-12-21); its wind and squeeze are provisional until she tries them with
+  // children (D49).
+  density: { easy: { iris: 0.18, obstacle: 0.16 }, normal: { iris: 0.3, obstacle: 0.25 }, hard: { iris: 0.3, obstacle: 0.28 } },
   uses: { easy: 3, normal: 2, hard: 1 }, // each dragon's (Těžká's 1: Sára, 2026-11-18)
   slack: { easy: 10, normal: 4, hard: 2 }, // spare moves over the cheapest (Těžká's 2: the lowest the rules allow)
   // trap − slack: how many moves the obvious way (the greedy player) loses by; ≤ 0 it wins. Lehká: always wins, never the
-  // best; Normální: wins ~40 %; Těžká: always loses.
-  trapWindow: { easy: [-9, -4], normal: [-1, 5], hard: [1, 4] },
+  // best; Normální and Těžká: always loses (Sára, 2026-12-21, superseding Normální's ~40 %).
+  trapWindow: { easy: [-9, -4], normal: [2, 30], hard: [2, 30] },
+  // The cheapest ditch is cols + wind … cols + wind + 4 cells (it winds), and at least `squeeze` cells longer than the
+  // shortest way round the irises with the obstacles free (so that way overspends a dragon: the player chooses which
+  // obstacles to clear). D49.
+  wind: { easy: 1, normal: 3, hard: 4 },
+  squeeze: { easy: 0, normal: 2, hard: 3 },
   seed: null, // a whole number plays that meadow (the play-test page); else pickSeed's rule
   newMeadow: false, // the story's "Jiná louka" scene
   dragonSpeed: 1200, // game px/s
   waterSeconds: 0.1, // a cell, at the win (the whole run at most WATER_MAX_SECONDS)
   gridLines: true, // the faint cell outlines
-  sizes: { dragon: 1.5, vila: 180 }, // the dragons' width in tiles; the víla's height in game px
-  labels: { start: 'Kopejte strouhu z mokřiny k potůčku!', kosatce: 'Kosatce ne!', noMoves: 'Na to už tahy nestačí', outOfMoves: 'Tahy došly' },
+  sizes: { dragon: 1.5, vila: 175 }, // the dragons' width in tiles; the víla's height in game px (at most vilaCap of the size)
+  labels: {
+    start: 'Kopejte strouhu z mokřiny k potůčku!', kosatce: 'Kosatce ne!', noMoves: 'Na to už tahy nestačí', outOfMoves: 'Tahy došly',
+    // The "Jak hrát" card (D49; the Fable agent's texts) and its "?" button's accessible name.
+    helpTitle: 'Jak hrát',
+    help1: 'Klepni na svítící políčko vedle strouhy.',
+    help2: 'Kosatce obejdi. Víly je mají rády.',
+    help3: 'Drak odklidí jen svou překážku. Kolik teček, tolikrát pomůže.',
+    helpClose: 'Jdu kopat!',
+    helpButton: 'Jak hrát',
+  },
   // The víla's isometric pictures (null: a placeholder figure).
   assets: { vilaNeutral: 'assets/minigames/vily-ditch/vila_neutral.png', vilaHappy: 'assets/minigames/vily-ditch/vila_happy.png' },
   sounds: { dig: null, clear: null, undo: null, iris: null, refused: null, won: null, lost: null }, // step 2
@@ -145,7 +162,7 @@ export const DEFAULTS = {
 // ---------------------------------------------------------------- config ---
 
 // normalize's ranges (the play-test page's sliders use the same).
-export const RANGES = { cols: [8, 10], rows: [4, 5], slack: [2, 10], uses: [1, 3], iris: [0.15, 0.35], obstacle: [0.12, 0.32], trapEnd: [-9, 6] };
+export const RANGES = { cols: [8, 10], rows: [4, 6], slack: [2, 10], uses: [1, 3], iris: [0.15, 0.35], obstacle: [0.12, 0.32], trapEnd: [-9, 30], wind: [1, 5], squeeze: [0, 4] };
 /** Every allowed [cols, rows] (the layout and the víla's cap are checked at each). */
 export const SIZES = [];
 for (let c = RANGES.cols[0]; c <= RANGES.cols[1]; c += 1) for (let r = RANGES.rows[0]; r <= RANGES.rows[1]; r += 1) SIZES.push([c, r]);
@@ -161,12 +178,14 @@ function byLevel(raw, level, isBare) {
   return isPlainObject(raw) && Object.hasOwn(raw, level) ? raw[level] : undefined;
 }
 
-/** The largest víla height whose top stays at or below the bar + 4 at every allowed size (her width grows with it). */
-export const VILA_MAX = (() => {
+/** The largest víla whose top stays at or below the bar + 4 at this size (her width grows with her height). */
+export function vilaCap(cols, rows) {
   let best = 120;
-  for (let h = 120; h <= 300; h += 0.5) if (SIZES.every(([c, r]) => vilaBox(h, c, r).y >= LAYOUT.bar + 4)) best = h;
+  for (let h = 120; h <= 300; h += 0.5) if (vilaBox(h, cols, rows).y >= LAYOUT.bar + 4) best = h;
   return best;
-})();
+}
+/** normalize's clamp of sizes.vila: the largest cap of any size (layout() then draws her at most her size's cap). */
+export const VILA_MAX = Math.max(...SIZES.map(([c, r]) => vilaCap(c, r)));
 
 /** The story's (or the page's) config for `difficulty`, every value checked: typos fall back to the default, numbers
  *  are clamped into their ranges, and the whole-number keys take whole numbers only (a fractional use count once broke
@@ -200,6 +219,8 @@ export function normalize(config = {}, difficulty = 'normal') {
     },
     uses: int(byLevel(c.uses, level, Number.isFinite), ...RANGES.uses, d.uses[level]),
     slack,
+    wind: int(byLevel(c.wind, level, Number.isFinite), ...RANGES.wind, d.wind[level]),
+    squeeze: int(byLevel(c.squeeze, level, Number.isFinite), ...RANGES.squeeze, d.squeeze[level]),
     trapWindow: [clampWin(win[0]), clampWin(win[1])],
     seed: seedOf(c.seed),
     newMeadow: c.newMeadow === true,
@@ -220,15 +241,24 @@ export function normalize(config = {}, difficulty = 'normal') {
 /** The generator's inputs only: labels, sizes, sounds or assets differing between the story's two scenes never change
  *  the meadow a retry gets. */
 export function meadowKey(cfg, difficulty = cfg.level) {
-  return JSON.stringify([difficulty, cfg.cols, cfg.rows, cfg.density, cfg.uses, cfg.slack, cfg.trapWindow]);
+  return JSON.stringify([difficulty, cfg.cols, cfg.rows, cfg.density, cfg.uses, cfg.slack, cfg.trapWindow, cfg.wind, cfg.squeeze]);
 }
 
 // ---------------------------------------------------------------- layout ---
 
+/** The diamond of a cols × rows meadow: the tile width of the 5-row diamond of that many columns (4 rows: their own, as
+ *  before), its bottom vertex at LAYOUT.diamond.bottomY and its left vertex at leftX. So a sixth row is added on the
+ *  upper-right side, over the painting's empty wet band, and the cells of the 5-row meadow keep their place (D49). */
+export function diamondOf(cols, rows) {
+  const { tileW } = fitDiamond(cols, Math.min(rows, 5), LAYOUT.diamond);
+  const { bottomY, leftX } = LAYOUT.diamond;
+  return { tileW, top: { x: leftX + (rows * tileW) / 2, y: bottomY - ((cols + rows) * tileW) / 4 } };
+}
+
 /** The víla's box for her height: her right edge LAYOUT.vila.right from the field's, her feet at LAYOUT.vila.feet or
  *  higher, 4 game px above every object's art box (W wide, 0.5 W above its cell's centre) under her, so no object overlaps her. */
 export function vilaBox(h, cols, rows) {
-  const { tileW: W, top } = fitDiamond(cols, rows, LAYOUT.diamond);
+  const { tileW: W, top } = diamondOf(cols, rows);
   const iso = createIso({ tileW: W, top });
   const w = h * VILA_ASPECT;
   const x1 = FIELD_WIDTH - LAYOUT.vila.right;
@@ -246,7 +276,7 @@ export function vilaBox(h, cols, rows) {
 /** Everything's place in field px for the config's size (pure: the node test asserts it for every size). */
 export function layout(cfg) {
   const { cols, rows } = cfg;
-  const { tileW: W, top } = fitDiamond(cols, rows, LAYOUT.diamond);
+  const { tileW: W, top } = diamondOf(cols, rows);
   const iso = createIso({ tileW: W, top });
   const s = LAYOUT.strip;
   const quad = (u0, u1) => [iso.toScreen(u0, 0), iso.toScreen(u1, 0), iso.toScreen(u1, rows), iso.toScreen(u0, rows)];
@@ -259,7 +289,7 @@ export function layout(cfg) {
     strips: { soggy: quad(-s, 0), brook: quad(cols, cols + s) }, // where the water stands; where it drops to the brook
     tiles: [0, 1, 2].map((i) => ({ x: x + i * (w + gap), y, w, h })),
     undo: { ...LAYOUT.undo },
-    vila: vilaBox(cfg.sizes.vila, cols, rows),
+    vila: vilaBox(Math.min(cfg.sizes.vila, vilaCap(cols, rows)), cols, rows),
   };
 }
 
@@ -422,13 +452,48 @@ export function greedy(g, U, { budget = Infinity, hopeless = false, trace = null
 
 // ------------------------------------------------------------- generator ---
 
+/** The fewest cells from any first-column cell to any last-column cell with the irises as walls and every obstacle free:
+ *  the shortest way round the irises, as a player sees it before counting the dots (rule 6). Infinity when walled off. */
+export function shortestAround(g) {
+  const R = g.length;
+  const C = g[0].length;
+  const seen = new Uint8Array(R * C);
+  let frontier = [];
+  for (let r = 0; r < R; r += 1) {
+    if (g[r][0] !== IRIS) {
+      seen[r * C] = 1;
+      frontier.push([r, 0]);
+    }
+  }
+  for (let cost = 1; frontier.length; cost += 1) {
+    const next = [];
+    for (const [r, c] of frontier) {
+      if (c === C - 1) return cost;
+      for (const [a, b] of D4) {
+        const nr = r + a;
+        const nc = c + b;
+        if (nr < 0 || nr >= R || nc < 0 || nc >= C || g[nr][nc] === IRIS || seen[nr * C + nc]) continue;
+        seen[nr * C + nc] = 1;
+        next.push([nr, nc]);
+      }
+    }
+    frontier = next;
+  }
+  return Infinity;
+}
+
 /** A candidate: each cell grass, an iris, or an obstacle (the three kinds equally) by the level's densities; the first
- *  and last columns hold no irises (an obstacle with the obstacle odds there, else grass). */
+ *  and last columns hold no irises (an obstacle with the obstacle odds there, else grass); the far corner (row 0,
+ *  column 0) is always grass: an object there would stand under the HUD's bar on a phone (D49). */
 function draw(rnd, density, C, R) {
   const g = [];
   for (let r = 0; r < R; r += 1) {
     const row = [];
     for (let c = 0; c < C; c += 1) {
+      if (r === 0 && c === 0) {
+        row.push(GRASS);
+        continue;
+      }
       const x = rnd();
       if (c === 0 || c === C - 1) row.push(x < density.obstacle ? OBSTACLE + Math.floor(rnd() * 3) : GRASS);
       else if (x < density.iris) row.push(IRIS);
@@ -453,13 +518,15 @@ function fallbackGrid(C, R) {
 }
 
 /** A meadow from the config (normalised, one level's values) and a seed: the first candidate that passes exactly these
- *  five rules: (1) the cheapest costs cols + 1 to cols + 5 (so it can be won); (2) without the dragons the brook can't
+ *  six rules: (1) the cheapest costs cols + wind to cols + wind + 4 (so it can be won and winds); (6) it is at least
+ *  `squeeze` cells longer than the shortest way round the irises (shortestAround), so every shorter way overspends a
+ *  dragon; (2) without the dragons the brook can't
  *  be reached within the moves; (3) some cheapest ditch uses every dragon; (4) the greedy player wins with an unlimited
  *  budget; (5) its trap (moves over the cheapest) minus the slack lies in the trap window, and its final ditch is longer
  *  than the cheapest (the obvious way is never the best). At most `maxCandidates`, else the constructed fallback.
  *  Each object cell's picture variant and the keys' marker's first row come from the seed too. */
 export function generate(cfg, seed, { maxCandidates = MAX_CANDIDATES } = {}) {
-  const { cols: C, rows: R, slack, trapWindow: [lo, hi] } = cfg;
+  const { cols: C, rows: R, slack, wind, squeeze, trapWindow: [lo, hi] } = cfg;
   const U = [cfg.uses, cfg.uses, cfg.uses];
   const rnd = mulberry32(seed);
   let g = null;
@@ -468,8 +535,10 @@ export function generate(cfg, seed, { maxCandidates = MAX_CANDIDATES } = {}) {
   while (tries < maxCandidates) {
     tries += 1;
     const cand = draw(rnd, cfg.density, C, R);
+    const around = shortestAround(cand); // cheap first: the cheapest is at least this long
+    if (around > C + wind + 4 - squeeze) continue; // Infinity too: rules 1 and 6 can't both hold
     const cost = solve(cand, U);
-    if (cost < C + 1 || cost > C + 5) continue; // Infinity too
+    if (cost < C + wind || cost > C + wind + 4 || cost - around < squeeze) continue;
     if (solve(cand, U, { noDragons: true }) <= cost + slack) continue;
     if (solve(cand, U, { allDragons: true }) !== cost) continue;
     const gr = greedy(cand, U);
@@ -638,6 +707,24 @@ export function readMemory(getStorage) {
     return ok ? { seed: m.seed, key: m.key, won: m.won, ended: m.ended } : null;
   } catch {
     return null;
+  }
+}
+
+/** Whether this tab has shown the "Jak hrát" card (D49: once per tab, before the first round). Never throws. */
+export const HELP_KEY = 'vn:ditchDig:help';
+export function helpSeen(getStorage) {
+  try {
+    return getStorage().getItem(HELP_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markHelpSeen(getStorage) {
+  try {
+    getStorage().setItem(HELP_KEY, '1');
+  } catch {
+    // Storage refused: the game's module-scope copy still holds it.
   }
 }
 

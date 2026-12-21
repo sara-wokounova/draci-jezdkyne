@@ -82,6 +82,9 @@ const STROUHA_SLIDERS = [
   ['Louka', 'iris', 'Hustota kosatců', ...DR.iris, 0.01, levelTable((l) => DITCH.density[l].iris)],
   ['Louka', 'obstacle', 'Hustota překážek', ...DR.obstacle, 0.01, levelTable((l) => DITCH.density[l].obstacle)],
   ['Louka', 'cols', 'Sloupců', ...DR.cols, 1, DITCH.cols],
+  // D49: how much the cheapest ditch winds, and how far the dragons' dots force it round (Normální's are provisional).
+  ['Louka', 'wind', 'Klikatost', ...DR.wind, 1, DITCH.wind, 'o kolik políček je nejkratší strouha delší než rovná'],
+  ['Louka', 'squeeze', 'Objížďka kvůli drakům', ...DR.squeeze, 1, DITCH.squeeze, 'o kolik políček je nejkratší strouha delší než nejkratší cesta kolem kosatců'],
   ['Past', 'trapLo', 'Past: od', ...DR.trapEnd, 1, levelTable((l) => DITCH.trapWindow[l][0]), 'o kolik tahů prohraje přímá cesta'],
   ['Past', 'trapHi', 'Past: do', ...DR.trapEnd, 1, levelTable((l) => DITCH.trapWindow[l][1])],
 ];
@@ -156,10 +159,10 @@ const rowsSelect = document.querySelector('#pt-rows');
 const newMeadow = document.querySelector('#pt-new');
 const meadowLine = document.querySelector('#pt-meadow');
 document.querySelector('#pt-rows-row').hidden = !strouha;
-// rows= and seed= before readUrl (params() reads them): 4 or 5, else 5; a whole number reduced to 32 bits (mulberry32
+// rows= and seed= before readUrl (params() reads them): 4, 5 or 6, else 6 (D49); a whole number reduced to 32 bits (mulberry32
 // would play a bigger one as another), else a random seed, written back by the load's writeUrl.
 const urlParams = new URLSearchParams(location.search);
-rowsSelect.value = urlParams.get('rows') === '4' ? '4' : '5';
+rowsSelect.value = ['4', '5', '6'].includes(urlParams.get('rows')) ? urlParams.get('rows') : '6';
 const askedSeed = (urlParams.get('seed') ?? '').trim() === '' ? NaN : Number(urlParams.get('seed'));
 let pageSeed = seedOf(askedSeed) ?? randomSeed();
 let lastOutcome = null; // the last round's on this page
@@ -229,7 +232,7 @@ newMeadow.addEventListener('click', () => {
 // Enter and Space are attacks during a round: they don't press the HUD's skip buttons (as inputController does in the
 // game, D33); the result's Pokračovat takes them.
 document.addEventListener('keydown', (event) => {
-  if (playing && (event.key === 'Enter' || event.key === ' ') && event.target.closest?.('.minigame-hud') && !event.target.closest('.mg-result')) {
+  if (playing && (event.key === 'Enter' || event.key === ' ') && event.target.closest?.('.minigame-hud') && !event.target.closest('.mg-result, .mg-help, .mg-help-btn')) {
     event.preventDefault();
   }
 });
@@ -430,6 +433,8 @@ function strouhaSpec(level) {
       uses: { [level]: value('uses') },
       density: { [level]: { iris: value('iris'), obstacle: value('obstacle') } },
       trapWindow: { [level]: [value('trapLo'), value('trapHi')] },
+      wind: { [level]: value('wind') },
+      squeeze: { [level]: value('squeeze') },
       cols: value('cols'),
       rows: Number(rowsSelect.value),
       seed: pageSeed, // the page always passes its seed: it wins in pickSeed

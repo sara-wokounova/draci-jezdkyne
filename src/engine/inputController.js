@@ -77,8 +77,8 @@ export class InputController {
         return;
       }
 
-      // Let Space/Enter press the focused menu, end-card, minigame-result or top-bar button.
-      if (event.target.closest?.('#main-menu, #end-card, .mg-result')) return;
+      // Let Space/Enter press the focused menu, end-card, minigame-result, top-bar or minigame-help button (D49).
+      if (event.target.closest?.('#main-menu, #end-card, .mg-result, .mg-help, .mg-help-btn')) return;
       const onTopButton = Boolean(event.target.closest?.('#top-controls button'));
 
       if ((event.key === ' ' || event.key === 'Enter') && !onTopButton) {

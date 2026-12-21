@@ -156,19 +156,23 @@ src/engine/
     zubrStars.js           STAR_SHAPES and drawStar (the five stars' shapes)
     isoGrid.js             the 2:1 isometric projection, pure and generic (D47; the třezalka's too): createIso (toScreen,
                            toGround, cellAt, groundMatrix), fitDiamond, depth, depthKey, diamond, inSquare, inArtRect
-    ditchRules.js          the víly's ditch's rules, pure (D47): DEFAULTS, LAYOUT, OBJECTS (the pictures' anchors and
-                           drawn widths), normalize, layout, the generator (five rules, the constructed fallback),
+    ditchRules.js          the víly's ditch's rules, pure (D47, D49): DEFAULTS, LAYOUT, OBJECTS (the pictures' anchors and
+                           drawn widths), normalize, layout (diamondOf: a sixth row on the upper-right side; vilaCap), the generator
+                           (six rules: wind, squeeze through shortestAround; the far corner grass; the constructed fallback),
                            solve, greedy (the obvious way), the round (createState, classify, dig, undo, canUndo,
                            hopeless: exact), pickCell (hit-testing), dropTap (the double-tap gap), pickSeed /
-                           readMemory / writeMemory (the same meadow after a loss, sessionStorage), hudView, waterTiming
+                           readMemory / writeMemory (the same meadow after a loss, sessionStorage), helpSeen / markHelpSeen
+                           (the "Jak hrát" card once per tab), hudView, waterTiming
     ditchDig.js            the víly's ditch in Pixi (D47): the meadow on vily_meadow_iso.png's rectangle, the ground
                            drawn through the projection (the ditch, the water strips, the faint grid, the shadows), the
-                           objects by depth, the víla and her bubble (the start hint, "Kosatce ne!", the ending lines),
+                           objects by depth, the diggable cells' glow and the mouse's hover (D49), the víla and her bubble
+                           (the start hint, "Kosatce ne!", the ending lines), the "Jak hrát" card's pictures (D49),
                            the dragons' fly-through (their frames on pinned anchors; vector placeholders when they fail), the controls (three dragon
                            tiles, Zasypat); taps and keys queued and handled in the tick's backstop on the round's own
                            clock (the start guard, the hold, the pauses); lastMeadowInfo; HUD_TEXTS
     minigameHud.js         DOM overlay: title, score, skip menu, result dialog (Czech labels; the hits line; its
-                           Pokračovat behind guardTaps; the top bar hidden under it, D33)
+                           Pokračovat behind guardTaps; the top bar hidden under it, D33); a game's "Jak hrát" card and its
+                           "?" button (setHelp / openHelp / closeHelp / helpOpen, D49)
     dragonAttack.js        the "Dračí nálet na bobry" minigame (all tunables in DEFAULTS, exported for the play-test page
                            and badgerRescue.js, which also imports NOT_ATTACK_KEYS, loadStrip, showFrame, tryLoadTexture,
                            soundEntry and createDragonGraphic, D42;
@@ -372,7 +376,8 @@ Good to know: conditions inside a scene see that scene's own changes (its `set`/
   and cropped to the still's exact size. Made by `node scripts/cropBadgerSprites.mjs` (no arguments; reads art/ and
   characters/jezevec, writes the 15 files; the stills rebuild byte for byte).
 - The víly's ditch (D47): `vily_meadow_iso.png` (Runway's GPT Image 2.6 Flare, 9 credits a picture at 2K; the Act 2a
-  style; painted to a layout guide drawn by a scratch script: the 9×5 diamond of `LAYOUT` in ditchRules.js, the soggiest
+  style; painted to a layout guide drawn by a scratch script: the 9×5 diamond of `LAYOUT` in ditchRules.js (since D49
+  the default meadow is 9×6: a new background is painted to the 9×6 diamond, `diamondOf`), the soggiest
   edge upper left (shallow standing water), the mossy bank and the brook lower right, the forest edges, the controls' and
   the víla's corners; Sára's picked concept (Runway task `979bfb51-612d-4904-82d1-b3f5deb3cbf0`) and `vily_meadow.png` as
   references; no flowers or rings inside the diamond, light mist over it). The deployed file is gate 1's

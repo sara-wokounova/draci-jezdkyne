@@ -5,6 +5,17 @@ Severity: **P0** broken for everyone · **P1** blocks play on some setups · **P
 
 ## Open
 
+### P3 — The ditch's meadow takes longer to generate since D49 (2026-12-21)
+D49's rules (the winding, the dragons' detour) accept about 1 candidate in 500 on Normální: generation is 4.5–9× slower
+than D47's (~90–130 ms average and up to ~0.75 s at worst on a desktop, ~1.4–3 s on a phone, once per round, the page
+frozen meanwhile; behind the "Jak hrát" card on a tab's first round, the bare HUD otherwise). Fix if it matters: a
+cheaper candidate draw (one built round a winding route) or the generation split over frames.
+
+### P3 — At 130 % text the ditch's far corner lies under the HUD's bar (D49, 2026-12-21)
+At 568×270 with the phone's text at 130 % the bar ends at 170.8 game px and the far corner cell's centre is at 170.0:
+the cell (always grass, a start cell) stays tappable on its lower part and by the keys. Sára's condition for the sixth
+row was "every cell below the bar" (checked at 100 %). Her call: accept, or take the far corner out of the grid.
+
 ### P3 — Three of the ditch's pictures have small flaws (D47, 2026-11-19)
 Běska's fly 1 (`art/minigames/vily-ditch/beska_fly1.png`) has both wing tips cut flat by the generated canvas (shown on
 half the flap cycle); `beska_act4.png` carries faint halo pixels (alpha 9–40) that make its box 434×288 instead of
@@ -16,12 +27,15 @@ fit and copy the script's output (CLAUDE.md, Assets).
 
 ### P3 — The víly's ditch background is to be improved (Sára, 2026-11-19)
 Sára on gate 1's variant D (`vily_meadow_iso.png`): "it still does not look great, but lets start with it and then we
-can make a better one". Kept for now; a new background must fit `LAYOUT` as D does (the layout guide in D47).
+can make a better one". Kept for now; a new background must fit `LAYOUT` as D does (the layout guide in D47), since D49
+the 9×6 diamond (`diamondOf`).
 
 ### P3 — The víly's ditch isn't finished: its story (D47, 2026-11-18)
 Step 1 is done: the game on the play-test page (`…/playtest/?game=strouha`) with its art (run A, the background D taken
 for now; run B on 2026-11-19, the 32 sprites, every pick Claude's, the review page in `C:\tmp\claude\stepb\review\` for
-Sára to ask for re-rolls). To do: step 2: `reka_vily` → the minigame → a lose scene (a retry, "Jiná louka" as a scene with
+Sára to ask for re-rolls; D49 after her play-test of 2026-12-21: the winding meadows, the sixth row, the "Jak hrát"
+card (Fable's texts for her to rewrite), the glowing cells; Normální's values provisional until she tries them with
+children). To do: step 2: `reka_vily` → the minigame → a lose scene (a retry, "Jiná louka" as a scene with
 `config: { newMeadow: true }`, a give-up), the Fable texts, the sounds (`sounds` in ditchRules.js all `null`).
 
 ### P3 — After the ditch's round a paused Backspace or ← goes Back into reka_vily (D47, found in planning, 2026-11-18)

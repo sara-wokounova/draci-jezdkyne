@@ -278,6 +278,7 @@ button {
 /* ...but interactive HUD pieces opt back in. */
 .minigame-hud .mg-topbar,
 .minigame-hud .mg-skip-menu,
+.minigame-hud .mg-help,
 .minigame-hud .mg-result,
 .minigame-hud button {
   pointer-events: auto;
@@ -382,9 +383,129 @@ button {
   margin-top: 0.8rem;
 }
 
-/* Nothing in the top bar is needed under the result, and on short phones the dialog would cover it (D33). */
-.minigame-hud:is(.mg-result-victory, .mg-result-failure) .mg-topbar {
+/* Nothing in the top bar is needed under the result, and on short phones the dialog would cover it (D33); nor under
+   the "Jak hrát" card (D49: its own button closes it). */
+.minigame-hud:is(.mg-result-victory, .mg-result-failure, .mg-help-open) .mg-topbar {
   visibility: hidden;
+}
+
+/* The "Jak hrát" card (D49): three points side by side, a picture over each text; only the points scroll (a last
+   resort), so the button that closes it always stays on the screen (a phone has no Esc). */
+.mg-help-btn {
+  min-width: 2.75rem;
+  font-weight: 700;
+}
+
+.mg-help {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(42rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 1rem);
+  padding: 1rem 1.2rem;
+  border-radius: 1.1rem;
+  text-align: center;
+}
+
+.mg-help-title {
+  margin: 0;
+  color: var(--gold);
+  font-size: clamp(1.2rem, 2.6vw, 1.7rem);
+}
+
+.mg-help-points {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.8rem;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.mg-help-points li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mg-help-points p {
+  margin: 0;
+  color: #fff8e8;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+.mg-help-pic {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 64px;
+}
+
+.mg-help-pic img,
+.mg-help-pic svg {
+  max-height: 100%;
+}
+
+.mg-help-no {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff3b30;
+  font-size: 2.6rem;
+  font-weight: 700;
+  text-shadow: 0 0 4px #1b2433;
+}
+
+.mg-help-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  padding: 2px 3px;
+  border-radius: 6px;
+  background: rgba(27, 36, 51, 0.72);
+}
+
+.mg-help-tile img {
+  height: 55%;
+}
+
+.mg-help-tile span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 45%;
+}
+
+.mg-help-tile span img {
+  height: 100%;
+}
+
+.mg-help-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffe27a;
+}
+
+.mg-help-close {
+  width: auto;
+  min-width: 10rem;
+  text-align: center;
 }
 
 .mg-instructions {
@@ -497,7 +618,8 @@ button {
 
 /* Ano and the minigame result's Pokračovat while they would ignore a tap (D27, D33). */
 #menu-confirm-yes.waiting,
-.mg-result-continue.waiting {
+.mg-result-continue.waiting,
+.mg-help-close.waiting {
   opacity: 0.45;
 }
 
@@ -703,6 +825,32 @@ button {
 
   .mg-instructions {
     bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .mg-help {
+    gap: 0.35rem;
+    padding: 0.5rem 0.7rem;
+  }
+
+  .mg-help-title {
+    font-size: 1.1rem;
+  }
+
+  .mg-help-points {
+    gap: 0.5rem;
+  }
+
+  .mg-help-points p {
+    font-size: 0.85rem;
+  }
+
+  .mg-help-pic {
+    height: 52px;
+  }
+
+  .mg-help-close {
+    min-height: 2.6rem;
+    padding: 0.4rem 1rem;
   }
 }
 

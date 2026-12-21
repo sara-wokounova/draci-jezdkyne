@@ -15,10 +15,12 @@ const ONLY = process.env.ONLY;
 const browser = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=no-user-gesture-required'] });
 let failures = 0;
 
-async function check(name, fn, { viewport = { width: 1280, height: 720 }, hasTouch = false, init, allowErrors } = {}) {
+async function check(name, fn, { viewport = { width: 1280, height: 720 }, hasTouch = false, init, allowErrors, help = false } = {}) {
   if (ONLY && !name.includes(ONLY)) return;
   const context = await browser.newContext({ viewport, hasTouch, isMobile: hasTouch });
   const page = await context.newPage();
+  // The "Jak hrát" card (D49) shows once per tab before the first round: every check but the card's own has seen it.
+  if (!help) await page.addInitScript(() => { try { sessionStorage.setItem('vn:ditchDig:help', '1'); } catch { /* none */ } });
   if (init) await page.addInitScript(init);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -87,7 +89,7 @@ async function tap(page, col, row, du, dv) {
 /** The dragon's act over (a tick first: a tap or key is handled on the next tick, when the hold may begin). */
 const settle = async (page) => {
   await page.waitForTimeout(40);
-  await page.waitForFunction(() => window.__vn.minigames.activeGame?.hold === null);
+  await page.waitForFunction(() => { const g = window.__vn.minigames.activeGame; return g?.queue.length === 0 && g.hold === null; });
 };
 /** Keys one by one, each act waited out (a key during the hold is dropped), Backspace past UNDO_GAP. */
 async function press(page, keys) {
@@ -101,18 +103,18 @@ const result = (page) => page.waitForSelector('.mg-result:not(.hidden)', { timeo
 
 // ------------------------------------------------------------------ the page ---
 
-await check('page: heading, the switch, 7 sliders, the level and rows selects, the link with game=, level=, rows= and seed=', async (page) => {
+await check('page: heading, the switch, 9 sliders, the level and rows selects, the link with game=, level=, rows= and seed=', async (page) => {
   await open(page, '&seed=4711');
   assert.equal(await page.title(), 'Zkušební strouha pro víly');
   assert.equal(await page.getAttribute('#pt-switch [data-game=strouha]', 'aria-current'), 'page');
-  assert.equal(await page.locator('#pt-sliders input[type=range]').count(), 7);
+  assert.equal(await page.locator('#pt-sliders input[type=range]').count(), 9);
   assert.equal(await page.isVisible('#pt-level'), true);
   assert.equal(await page.isVisible('#pt-rows'), true);
   assert.equal(await page.isVisible('#pt-new'), false);
   assert.equal(await page.isVisible('#pt-meadow'), false);
   assert.equal(await page.getAttribute('#pt-defaults', 'href'), 'playtest.html?game=strouha');
-  assert.equal(await page.inputValue('#pt-link'), `${base}playtest.html?game=strouha&level=normal&slack=4&uses=2&iris=0.22&obstacle=0.2&cols=9&trapLo=-1&trapHi=5&rows=5&seed=4711`);
-  assert.match(page.url(), /&rows=5&seed=4711$/);
+  assert.equal(await page.inputValue('#pt-link'), `${base}playtest.html?game=strouha&level=normal&slack=4&uses=2&iris=0.3&obstacle=0.25&cols=9&wind=3&squeeze=2&trapLo=2&trapHi=30&rows=6&seed=4711`);
+  assert.match(page.url(), /&rows=6&seed=4711$/);
   await open(page); // no seed: a random one, written back
   assert.match((await linkParams(page)).seed, /^\d+$/);
   assert.match(page.url(), /&seed=\d+$/);
@@ -126,20 +128,25 @@ await check('page: the other pages without the rows select or seed=; the zubr pa
     assert.doesNotMatch(await page.inputValue('#pt-link'), /seed=|rows=/, q);
   }
 });
-await check('URL in: rows=4 and seed= into the config; rows=3 or x → 5; a negative seed reduced; level=hard → Těžká\'s defaults', async (page) => {
+await check('URL in: rows=4 and seed= into the config; rows=3, 7 or x → 6; a negative seed reduced; level=hard → Těžká\'s defaults', async (page) => {
   await startRound(page, '&level=hard&rows=4&seed=99&cols=10');
   const g = await game(page);
   assert.deepEqual([g.cfg.rows, g.cfg.cols, g.seed, g.cfg.level, g.cfg.slack, g.cfg.uses], [4, 10, 99, 'hard', 2, 1]);
-  assert.deepEqual(g.cfg.trapWindow, [1, 4]);
-  for (const bad of ['3', 'x']) {
+  assert.deepEqual([g.cfg.trapWindow, g.cfg.wind, g.cfg.squeeze], [[2, 30], 4, 3]);
+  for (const bad of ['3', '7', 'x']) {
     await open(page, `&rows=${bad}`);
-    assert.equal(await value(page, '#pt-rows'), '5');
+    assert.equal(await value(page, '#pt-rows'), '6');
   }
+  await open(page, '&rows=5&wind=2&squeeze=1');
+  await page.click('#pt-play');
+  await ready(page);
+  const g5 = await game(page);
+  assert.deepEqual([g5.cfg.rows, g5.cfg.wind, g5.cfg.squeeze], [5, 2, 1]);
   await open(page, '&seed=-1&level=nonsense');
   assert.equal((await linkParams(page)).seed, '4294967295');
   assert.equal(await value(page, '#pt-level'), 'normal');
 });
-await check('level select: Normální → Lehká shows and links [−9, −4], back [−1, 5]; cols and rows kept', async (page) => {
+await check('level select: Normální → Lehká shows and links [−9, −4], back [2, 30]; cols and rows kept', async (page) => {
   await open(page, '&cols=8&rows=4');
   await page.selectOption('#pt-level', 'easy');
   let p = await linkParams(page);
@@ -147,7 +154,7 @@ await check('level select: Normální → Lehká shows and links [−9, −4], b
   assert.match(page.url(), /level=easy/);
   await page.selectOption('#pt-level', 'normal');
   p = await linkParams(page);
-  assert.deepEqual([p.trapLo, p.trapHi, p.cols, p.rows], ['-1', '5', '8', '4']);
+  assert.deepEqual([p.trapLo, p.trapHi, p.wind, p.squeeze, p.cols, p.rows], ['2', '30', '3', '2', '8', '4']);
 });
 await check('floors: trapLo=3&trapHi=1 → [3, 3]; slack=2&trapLo=-5 → −1; the shown numbers follow', async (page) => {
   await open(page, '&trapLo=3&trapHi=1');
@@ -199,7 +206,7 @@ await check('floors: a mouse drag 10 → 2 → 10 in one gesture (no change even
   assert.match(page.url(), /trapLo=-9/, 'the address bar lags until Hrát (accepted)');
   await page.click('#pt-play');
   await ready(page);
-  assert.match(page.url(), /slack=10&uses=3&iris=0.18&obstacle=0.16&cols=9&trapLo=-1&trapHi=-1/);
+  assert.match(page.url(), /slack=10&uses=3&iris=0.18&obstacle=0.16&cols=9&wind=1&squeeze=0&trapLo=-1&trapHi=-1/);
   const g = await game(page);
   assert.deepEqual(g.cfg.trapWindow, [-1, -1]);
 });
@@ -297,13 +304,13 @@ await check('keys: no marker before the first arrow; it shows on the seed\'s row
   assert.equal((await game(page)).marker.row, Math.max(0, m.markerRow - 1));
   for (let i = 0; i < 6; i += 1) await page.keyboard.press('ArrowDown');
   await page.waitForTimeout(80);
-  assert.equal((await game(page)).marker.row, 4, 'stops at the end');
+  assert.equal((await game(page)).marker.row, m.rows - 1, 'stops at the end');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(80);
   assert.equal((await game(page)).ditch.length, 0, 'Enter never digs');
   // Held arrow (repeats): the path's cells via keys, each a single press held 600 ms (repeats ignored).
   const keys = keysFor(m, cheapestPath(m)).slice(1); // the marker is shown already
-  let row = 4;
+  let row = m.rows - 1;
   const toRow = m.markerRow; // keysFor starts from markerRow: move the marker back there first
   while (row > toRow) { await page.keyboard.press('ArrowUp'); row -= 1; }
   await page.waitForTimeout(80);
@@ -618,20 +625,23 @@ await check('hopeless at 568×270: "Na to už tahy nestačí" inside the field a
   assert.ok(box.bubble[0] >= box.field[0] && box.vila[2] <= box.field[1] + 1, JSON.stringify(box));
   await result(page);
 }, { viewport: { width: 568, height: 270 } });
-await check('the layout at 568×270: Zasypat ≥ 44 screen px; cell (0, 0)\'s top under the bar; the diamond where layout puts it', async (page) => {
+await check('the layout at 568×270: Zasypat ≥ 44 screen px; the far corner grass, the cells beside it with their art under the bar; the diamond where layout puts it', async (page) => {
   await startRound(page, '&seed=3');
   const r = await page.evaluate(() => {
     const g = window.__vn.minigames.activeGame;
     const s = g.root.scale.x;
-    const c = g.L.iso.toScreen(0.5, 0.5);
-    return { undo: [g.L.undo.w * s, g.L.undo.h * s], cellTop: g.root.position.y + (c.y - g.L.W / 2) * s, bar: g.hud.coveredTop(),
+    // The far corner is always grass (D49); the cells beside it may hold an iris (0.5 W above the centre).
+    const c = g.L.iso.toScreen(1.5, 0.5);
+    return { corner: g.state.grid[0][0], undo: [g.L.undo.w * s, g.L.undo.h * s], cellTop: g.root.position.y + (c.y - g.L.W / 2) * s, bar: g.hud.coveredTop(),
       top: g.root.position.y + g.L.iso.toScreen(0, 0).y * s, scale: s, y0: g.root.position.y };
   });
   assert.ok(r.undo[0] >= 44 && r.undo[1] >= 44, JSON.stringify(r.undo));
   const label = await page.evaluate(() => { const g = window.__vn.minigames.activeGame; return [g.undoLabel.width, g.L.undo.w]; });
   assert.ok(label[0] <= label[1] - 6 + 1e-6, `the Zasypat label ${label[0]} wider than its button's inside`);
-  assert.ok(r.cellTop >= r.bar, `cell (0, 0) top ${r.cellTop} over the bar ${r.bar}`);
-  assert.ok(Math.abs(r.top - (r.y0 + 170 * r.scale)) < 1e-6);
+  assert.equal(r.corner, R.GRASS);
+  assert.ok(r.cellTop >= r.bar, `cell (1, 0) top ${r.cellTop} over the bar ${r.bar}`);
+  assert.ok(Math.abs(r.top - (r.y0 + 140 * r.scale)) < 1e-6, 'the top vertex at 140 with the sixth row');
+  assert.ok(r.top >= r.bar, 'the far corner\'s diamond under the bar');
 }, { viewport: { width: 568, height: 270 } });
 await check('the remembered meadow: two seedless runs with a skip to Prohrát between → the same grid; after a win and with newMeadow: another', async (page) => {
   await open(page, '&seed=5');
@@ -682,11 +692,15 @@ await check('a reload after a loss retries the same meadow without the page\'s s
 await check('a sessionStorage getter that throws: the round plays and a seedless retry keeps its meadow (the module copy)', async (page) => {
   await open(page);
   await runGame(page, {});
+  // With storage blocked the "Jak hrát" card still shows once in the page (the module copy, D49).
+  assert.equal(await page.isVisible('.mg-help'), true);
+  await page.keyboard.press('Escape');
   const first = (await game(page)).seed;
   await page.click('.mg-skip-btn');
   await page.click('.mg-skip-lose');
   await page.evaluate(() => window.__outcome);
   await runGame(page, {});
+  assert.equal(await page.isVisible('.mg-help'), false, 'not again in this page');
   assert.equal((await game(page)).seed, first);
 }, { init: () => Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }) });
 await check('a reload on the win\'s result replays the minigame on the same meadow (won written only by destroy)', async (page) => {
@@ -850,13 +864,13 @@ await check('the bubble\'s text: its resolution the field\'s screen scale, again
   [r, s, f] = await res();
   assert.ok(Math.abs(r - s) < 1e-9 && s < 1 && f === Math.max(24, 13 / s), JSON.stringify([r, s, f]));
 });
-await check('at 130 % text size (568×270) the top-vertex cells\' centres stay tappable: under the HUD bar, the canvas at the point', async (page) => {
+await check('at 130 % text size (568×270) the top-vertex cells stay tappable: (1, 0) and (0, 1) at their centres, the far corner on its lower part (D49)', async (page) => {
   await open(page, '&seed=3');
   await page.addStyleTag({ content: 'html { font-size: 130% !important; }' });
   await page.click('#pt-play');
   await ready(page);
-  for (const [c, r] of [[0, 0], [1, 0], [0, 1]]) {
-    const p = await cellPoint(page, c, r);
+  for (const [c, r, du, dv] of [[0, 0, 0.9, 0.9], [1, 0, 0.5, 0.5], [0, 1, 0.5, 0.5]]) {
+    const p = await cellPoint(page, c, r, du, dv);
     const hit = await page.evaluate(([x, y]) => ({ canvas: document.elementFromPoint(x, y)?.tagName, bar: window.__vn.minigames.activeGame.hud.coveredTop() }), [p.x, p.y]);
     assert.ok(hit.canvas === 'CANVAS' && p.y > hit.bar, `${c},${r}: ${JSON.stringify(hit)} at ${p.y}`);
   }
@@ -1107,11 +1121,11 @@ for (const d of [0, 1, 2]) {
     else assert.equal(r.shot, null);
   });
 }
-await check('the art dragons at 568×270 on cell (0, 3): the launch frame\'s art below the HUD bar, the bar lowering Bezzubka and Běska', async (page) => {
-  // Cell (0, 3), a first dig: there the bar clamps Bezzubka's and Běska's height between the 10 px floor and their
-  // flyHeight (80; cell (0, 0) only reaches the floor), and Buřinoha flies at her 20.
+await check('the art dragons at 568×270 on cell (0, 4): the launch frame\'s art below the HUD bar, the bar lowering Bezzubka and Běska', async (page) => {
+  // Cell (0, 4) (D47's (0, 3): the sixth row added above, D49), a first dig: there the bar clamps Bezzubka's and Běska's
+  // height between the 10 px floor and their flyHeight (80), and Buřinoha flies at her 20.
   for (const d of [0, 1, 2]) {
-    const { seed } = find(`dragon ${d} at (0, 3)`, {}, 'normal', (mm) => (mm.grid[3][0] === R.OBSTACLE + d ? {} : null));
+    const { seed } = find(`dragon ${d} at (0, 4)`, {}, 'normal', (mm) => (mm.grid[4][0] === R.OBSTACLE + d ? {} : null));
     await startRound(page, `&seed=${seed}`);
     await page.evaluate((dd) => {
       const g = window.__vn.minigames.activeGame;
@@ -1125,7 +1139,7 @@ await check('the art dragons at 568×270 on cell (0, 3): the launch frame\'s art
         }
       };
     }, d);
-    await tap(page, 0, 3);
+    await tap(page, 0, 4);
     await settle(page);
     const r = await page.evaluate(() => window.__top);
     assert.ok(r && r.top >= r.bar - 1, `dragon ${d}: ${JSON.stringify(r)}`);
@@ -1232,6 +1246,167 @@ await check('a shot strip that fails (Bezzubka\'s fireball 404): her effect land
 
 // D45's Back rule with this game (regression guards: it passes on D45's code; D45's own check was shown failing without
 // the rule): the badger's minigame scene routed to a ditchDig round that goes hopeless in a few keys, loseResult false.
+// ------------------------------------------------------------------ D49 ---
+
+/** The glow views shown, as "col,row" (the diggable cells' glow). */
+const glows = (page) => page.evaluate(() => {
+  const g = window.__vn.minigames.activeGame;
+  return [...g.glowViews.entries()].filter(([, v]) => v.visible).map(([k]) => `${k % g.L.cols},${Math.floor(k / g.L.cols)}`).sort();
+});
+await check('the sixth row (D49): 9 × 6 cells, the far corner grass, the tiles as wide as 9 × 5\'s, the víla under the bar at 568×270 and over no object', async (page) => {
+  const { seed } = winning();
+  await startRound(page, `&seed=${seed}`);
+  const a = await page.evaluate(() => {
+    const g = window.__vn.minigames.activeGame;
+    const v = g.vila.getBounds();
+    const objects = [...g.objectViews.values()].map((o) => o.getBounds()).map((b) => [b.minX, b.minY, b.maxX, b.maxY]);
+    return { rows: g.state.rows, cols: g.state.cols, corner: g.state.grid[0][0], W: g.L.W, vila: [v.minX, v.minY, v.maxX, v.maxY], bar: g.hud.coveredTop(), objects };
+  });
+  assert.deepEqual([a.cols, a.rows, a.corner], [9, 6, R.GRASS]);
+  assert.ok(a.vila[1] >= a.bar + 1, JSON.stringify([a.vila, a.bar]));
+  for (const o of a.objects) assert.ok(!(o[0] < a.vila[2] - 1 && o[2] > a.vila[0] + 1 && o[1] < a.vila[3] - 1 && o[3] > a.vila[1] + 1 && o[3] > a.vila[3] - 4), `an object under the víla: ${JSON.stringify(o)}`);
+  await open(page, `&seed=${seed}&rows=5`);
+  await page.click('#pt-play');
+  await ready(page);
+  assert.equal(await page.evaluate(() => window.__vn.minigames.activeGame.L.W), a.W);
+}, { viewport: { width: 568, height: 270 } });
+await check('the glow (D49): exactly the diggable cells, pulsing; none while the skip menu is open', async (page) => {
+  const { seed, m } = winning();
+  await startRound(page, `&seed=${seed}`);
+  const shown = await glows(page);
+  const expected = [...Array(m.rows).keys()].filter((r) => m.grid[r][0] !== R.IRIS).map((r) => `0,${r}`).sort();
+  assert.deepEqual(shown, expected);
+  const alphas = new Set();
+  for (let i = 0; i < 5; i += 1) {
+    alphas.add(await page.evaluate(() => { const g = window.__vn.minigames.activeGame; return [...g.glowViews.values()].find((v) => v.visible).alpha.toFixed(3); }));
+    await page.waitForTimeout(200);
+  }
+  assert.ok(alphas.size >= 3, `the pulse: ${[...alphas]}`);
+  await page.click('.mg-skip-btn');
+  await page.waitForTimeout(150);
+  assert.deepEqual(await glows(page), [], 'none while paused');
+  await page.click('.mg-skip-cancel');
+  await page.waitForTimeout(800);
+  assert.deepEqual(await glows(page), expected, 'back after the re-armed guard');
+});
+await check('the hover (D49): a mouse over a diggable cell → it glows stronger and the cursor is a pointer; elsewhere none; a touch never', async (page) => {
+  const { seed, m } = winning();
+  await startRound(page, `&seed=${seed}`);
+  const row = [...Array(m.rows).keys()].find((r) => m.grid[r][0] === R.GRASS);
+  const p = await cellPoint(page, 0, row);
+  await page.mouse.move(p.x, p.y);
+  await page.waitForTimeout(150);
+  let h = await page.evaluate(() => { const g = window.__vn.minigames.activeGame; return { hover: g.hover, cursor: g.app.canvas.style.cursor }; });
+  assert.deepEqual([h.hover, h.cursor], [{ col: 0, row }, 'pointer']);
+  const far = await cellPoint(page, 6, 2);
+  await page.mouse.move(far.x, far.y);
+  await page.waitForTimeout(150);
+  h = await page.evaluate(() => { const g = window.__vn.minigames.activeGame; return { hover: g.hover, cursor: g.app.canvas.style.cursor }; });
+  assert.deepEqual([h.hover, h.cursor], [null, '']);
+  // A touch pointer clears it and never sets one.
+  await page.mouse.move(p.x, p.y);
+  await page.waitForTimeout(150);
+  await page.evaluate(([x, y]) => {
+    const c = window.__vn.minigames.activeGame.app.canvas;
+    c.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, pointerType: 'touch', bubbles: true }));
+  }, [p.x, p.y]);
+  await page.waitForTimeout(150);
+  h = await page.evaluate(() => { const g = window.__vn.minigames.activeGame; return { hover: g.hover, cursor: g.app.canvas.style.cursor }; });
+  assert.deepEqual([h.hover, h.cursor], [null, '']);
+});
+await check('the "Jak hrát" card (D49): once per tab before the first round; the round paused; its button after 500 ms of quiet, Esc too; then the start guard and the hint', async (page) => {
+  const { seed } = grassFirst();
+  await open(page, `&seed=${seed}`);
+  await page.click('#pt-play');
+  await page.waitForSelector('.mg-help:not(.hidden)');
+  await page.click('.mg-help-close'); // at once: within 500 ms of its opening, ignored
+  await page.waitForTimeout(100);
+  assert.equal(await page.isVisible('.mg-help'), true, 'an early tap ignored');
+  assert.equal(await page.getAttribute('.mg-help', 'role'), 'dialog');
+  assert.equal(await page.textContent('.mg-help-title'), 'Jak hrát');
+  assert.deepEqual(await page.$$eval('.mg-help-points p', (ps) => ps.map((x) => x.textContent)), [R.DEFAULTS.labels.help1, R.DEFAULTS.labels.help2, R.DEFAULTS.labels.help3]);
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Jdu kopat!');
+  assert.equal(await page.isVisible('.mg-topbar'), false, 'the top bar hidden under it');
+  await page.waitForFunction(() => window.__vn.minigames.activeGame?.objects);
+  const t0 = (await game(page)).t;
+  await page.waitForTimeout(400);
+  assert.equal((await game(page)).t, t0, 'the round paused');
+  assert.ok(await page.$$eval('.mg-help img', (imgs) => imgs.every((i) => i.complete && i.naturalWidth > 0)), 'its pictures loaded');
+  await page.waitForTimeout(650);
+  await page.click('.mg-help-close');
+  await page.waitForSelector('.mg-help', { state: 'hidden' });
+  await tap(page, 0, 0); // within the re-armed start guard: nothing dug
+  await page.waitForTimeout(100);
+  assert.equal((await game(page)).ditch.length, 0);
+  await page.waitForTimeout(700);
+  assert.equal((await game(page)).line, R.DEFAULTS.labels.start, 'the start hint after the card');
+  // The "?" button reopens it (and pauses); Esc closes it, the focus back on "?".
+  await page.click('.mg-help-btn');
+  await page.waitForSelector('.mg-help:not(.hidden)');
+  const t1 = (await game(page)).t;
+  await page.waitForTimeout(300);
+  assert.equal((await game(page)).t, t1, 'paused again');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-help', { state: 'hidden' });
+  assert.equal(await page.evaluate(() => document.activeElement?.className), 'mg-help-btn control-button');
+  // Space on the focused "?" opens it (and digs nothing), Enter after the quiet closes it.
+  await page.waitForTimeout(600);
+  await page.keyboard.press('Space');
+  await page.waitForSelector('.mg-help:not(.hidden)');
+  await page.waitForTimeout(650);
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.mg-help', { state: 'hidden' });
+  assert.equal((await game(page)).ditch.length, 0, 'Space and Enter dug nothing');
+  // The next round in this tab: no card.
+  await page.click('.mg-skip-btn');
+  await page.click('.mg-skip-lose');
+  await page.waitForSelector('#pt-panel:not([hidden])');
+  await page.waitForTimeout(600);
+  await page.click('#pt-play');
+  await ready(page);
+  assert.equal(await page.isVisible('.mg-help'), false, 'once per tab');
+}, { help: true });
+await check('the "Jak hrát" card fits at 568×270 and 640×360, also at 130 % text: its button on the screen and on top, its points not scrolling at 100 %', async (page) => {
+  for (const [w, h, big] of [[568, 270, false], [640, 360, false], [568, 270, true]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page);
+    await page.evaluate(() => sessionStorage.removeItem('vn:ditchDig:help'));
+    if (big) await page.addStyleTag({ content: 'html { font-size: 130% !important; }' });
+    await page.click('#pt-play');
+    await page.waitForSelector('.mg-help:not(.hidden)');
+    const r = await page.evaluate(() => {
+      const b = document.querySelector('.mg-help-close').getBoundingClientRect();
+      const pts = document.querySelector('.mg-help-points');
+      const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+      return { b: [b.x, b.y, b.right, b.bottom], vw: innerWidth, vh: innerHeight, scroll: pts.scrollHeight - pts.clientHeight, top: hit?.classList.contains('mg-help-close') };
+    });
+    assert.ok(r.b[0] >= 0 && r.b[1] >= 0 && r.b[2] <= r.vw && r.b[3] <= r.vh && r.top, `${w}×${h}${big ? ' 130 %' : ''}: ${JSON.stringify(r)}`);
+    if (!big) assert.ok(r.scroll <= 1, `${w}×${h}: the points scroll by ${r.scroll}`);
+    await page.waitForTimeout(600);
+    await page.click('.mg-help-close');
+    await page.waitForSelector('.mg-help', { state: 'hidden' });
+    await page.click('.mg-skip-btn');
+    await page.click('.mg-skip-lose');
+    await page.waitForSelector('#pt-panel:not([hidden])');
+    await page.waitForTimeout(600);
+  }
+}, { help: true });
+await check('the "?" button only in this game: the badger and wisent pages\' HUDs without it; the top bar one line at 568×270 with it', async (page) => {
+  await startRound(page);
+  const withHelp = await page.evaluate(() => window.__vn.minigames.activeGame.hud.coveredTop());
+  assert.equal(await page.isVisible('.mg-help-btn'), true);
+  const box = await page.locator('.mg-help-btn').boundingBox();
+  const skip = await page.locator('.mg-skip-btn').boundingBox();
+  assert.ok(box.width >= 44 && Math.abs(box.height - skip.height) < 1, JSON.stringify([box, skip]));
+  await page.goto(`${base}playtest.html?game=jezevci`);
+  await page.waitForFunction(() => window.__vn && document.querySelector('#pt-link')?.value);
+  await page.click('#pt-play');
+  await page.waitForSelector('.mg-topbar');
+  assert.equal(await page.isVisible('.mg-help-btn'), false);
+  const plain = await page.evaluate(() => document.querySelector('.mg-topbar').getBoundingClientRect().bottom);
+  assert.ok(Math.abs(withHelp - plain) < 0.5, `the bar's bottom ${withHelp} with "?", ${plain} without`);
+}, { viewport: { width: 568, height: 270 } });
+
 await check('story (D45): Backspace held and ← mashed through a hopeless loss never step Back; one press after 600 ms of quiet does', async (page) => {
   const run = hopelessRun('hard');
   const SAVE_KEY = 'vn:draci-jezdkyne-z-vlpu:autosave2';
@@ -1264,6 +1439,39 @@ await check('story (D45): Backspace held and ← mashed through a hopeless loss 
   await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => window.__vn.sceneId), 'reka_jezevec', 'one quiet press goes Back');
 });
+
+await check('story (D49): the "Jak hrát" card by keys: Enter closes it after the quiet, Tab to "?" and Enter or Space open it (inputController lets them through)', async (page) => {
+  const SAVE_KEY = 'vn:draci-jezdkyne-z-vlpu:autosave2';
+  const save = { currentSceneId: 'reka_jezevec', currentLine: 7, memory: { pul: 1, reka_jezevec: 1 }, history: [{ sceneId: 'a2_kam', line: 0, memory: { pul: 0 } }],
+    readSceneIds: [], endings: [], settings: { musicVolume: 75, effectsVolume: 75, autoRead: false, difficulty: 'normal' } };
+  await page.addInitScript(([key, val]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(key, val); sessionStorage.setItem('seeded', '1'); } }, [SAVE_KEY, JSON.stringify(save)]);
+  await page.route('**/story/lokace-reka.json', async (route) => {
+    const response = await route.fetch();
+    const part = await response.json();
+    const scene = part.scenes.find((x) => x.id === 'reka_jezevec_zachrana');
+    scene.minigame = { ...scene.minigame, type: 'ditchDig', config: {} };
+    await route.fulfill({ response, json: part });
+  });
+  await page.goto(base);
+  await page.waitForSelector('#menu-start:not([disabled])');
+  await page.click('#menu-start');
+  await page.waitForTimeout(700);
+  await page.mouse.click(640, 300); // reka_jezevec's last line → the round
+  await page.waitForSelector('.mg-help:not(.hidden)');
+  await page.waitForTimeout(650);
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.mg-help', { state: 'hidden' });
+  await page.focus('.mg-help-btn');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.mg-help:not(.hidden)');
+  await page.waitForTimeout(650);
+  await page.keyboard.press('Space');
+  await page.waitForSelector('.mg-help', { state: 'hidden' });
+  await page.waitForTimeout(600);
+  await page.keyboard.press('Space');
+  await page.waitForSelector('.mg-help:not(.hidden)');
+  assert.equal(await page.evaluate(() => window.__vn.sceneId), 'reka_jezevec_zachrana', 'still the round');
+}, { help: true });
 
 await browser.close();
 process.exit(failures ? 1 : 0);
