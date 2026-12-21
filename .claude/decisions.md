@@ -1395,3 +1395,155 @@ anything is made, a link at an output file removed rather than written through: 
 (cosmetic). Checks: `tests/zubrRules.test.mjs` (in `npm test`; fail-before `tests/mutate/zubrRules.mutate.mjs`),
 `tests/act2a.test.mjs` (the rescues as a table; `tests/mutate/act2a.mutate.mjs` gains the wisent's),
 `tests/browser/zubr.test.mjs`, `tests/browser/zubrStory.test.mjs`, `tests/zubrSfx.test.mjs` (hand-run, ffmpeg).
+
+## D47 — The víly's ditch ("Strouha pro víly"): a generated isometric meadow, first on the play-test page (2026-11-18) — Accepted
+Decision:
+- A fourth minigame, `ditchDig` (the víly event's quest, story.md: "the drain for the víly"), built in two steps as D42:
+  step 1 the game, its art and its play-test page (`playtest.html?game=strouha`), step 2 (after Sára has played it) the
+  story wiring in `reka_vily` (a minigame scene, a lose scene with a retry, "Jiná louka" and a give-up), the Fable texts
+  and the sounds. Step 1 itself in two runs: A (this entry) everything but the art, with placeholders, plus art gate 1
+  (the background); B the rest of the art (the objects, the víla, the dragons' five frames each) after Sára picks the
+  background.
+- Turn-based on one meadow of 9 × 5 cells (`cols` 8–10, `rows` 4–5), seen **isometrically** (Sára: "isometricky, ne
+  čistě ze shora"): a 2:1 projection in a generic pure helper, `isoGrid.js` (`createIso`, `fitDiamond`, `depth`,
+  `depthKey`, `diamond`, `inSquare`, `inArtRect`; created whole here, the třezalka uses it unchanged), the grid's place
+  fixed by `LAYOUT` (the diamond's top vertex at y 170, its bottom at 590, its left at x 146 in the 600 game px tall field
+  on the background's contain rectangle, as D42) and the background painted to a layout guide; depth order by u + v
+  (`depthKey` for cells, a cell's marks just above its own object); the ditch, the water strips, the faint grid and the
+  dragons' shadows drawn on the ground through the projection's affine matrix in hundredths of a tile (Pixi picks a
+  curve's segments from its local radius, ignoring the transform); the arrow keys along the grid axes (each arrow's
+  screen direction keeps its own sense).
+- The rules (`ditchRules.js`, pure): the ditch starts at the meadow's soggiest edge (column 0's side), one neighbouring cell a move; irises are
+  impassable (Sára: "nepruchodne"); an obstacle takes its dragon (brushwood Bezzubka, a boulder Běska, a stump
+  Buřinoha) and one of its uses (Lehká 3, Normální 2, Těžká 1 each); won on reaching the brook (the last column's side); lost
+  when the moves run out ("Tahy došly") or as soon as the brook can't be reached within the moves left ("Na to už tahy
+  nestačí": hopeless, exact, checked against an exhaustive game search). Zasypat (undo) fills the last cell back for a
+  move and returns its obstacle and its dragon's use (Sára's answer 10), refused (and greyed) when it would leave the
+  round hopeless (answer 12). The round's moves: the cheapest + `slack` (Lehká +10, Normální +4, Těžká +2).
+- The generator ("generované, ale ne úplně náhodně… aby byla obtížnost zhruba stejná a šlo to vyhrát"): seeded
+  (mulberry32), a candidate drawn by the level's densities, accepted only by exactly five rules: the cheapest costs
+  cols + 1 … cols + 5; without the dragons the brook can't be reached within the moves; some cheapest ditch uses every
+  dragon; the greedy player ("the obvious way": middle row first, nearest the brook, grass before an obstacle, the upper
+  on a tie, a dead cell undone and never dug again) wins with an unlimited budget; its trap (moves over the cheapest)
+  minus the slack lies in the level's window (Lehká [−9, −4]: always wins, never the best; Normální [−1, 5]: wins
+  ~40 %, Sára: "60 % mi přijde moc"; Těžká [1, 4]: always loses) and its final ditch is longer than the cheapest, so on
+  every generated meadow the obvious way is never the best (Sára's answer 2), whatever the config. At most 5000
+  candidates, counted, never timed (the same seed gives the same meadow everywhere); none accepted: a constructed
+  fallback (columns 1, 3, 5 irises with one obstacle gap each; a console warning; the play-test page says so). "About
+  the same difficulty" means the same trap window and slack per level, not the same layout. Each object cell's picture
+  variant (3 per kind) and the keys' marker's first row come from the seed too.
+- Taps: a tap means what `pickCell` says: a diggable cell's own diamond first (no cell is ever untappable), then a
+  clearable obstacle's drawn picture (nearest first), the cell under the tap (an iris: the víla's "Kosatce ne!"; the
+  ditch or a spent dragon's obstacle: a red flash, the dragon's tile pulsing), a diggable cell's square widened by half a
+  cell over plain ground, else the plain cell (a flash). A tap within 12 screen px of the last dig's tap is dropped for
+  `DIG_GAP` (400 ms) after that dig lands (a double tap never digs two cells); an undo sooner than 300 ms after the last
+  one is dropped (event time). Input waits 500 ms of quiet at the start and again after every pause (the skip menu, a
+  phone in portrait), is dropped during a dragon's act until its effect lands (the hold) and from the round's end, and
+  is queued and handled inside the tick's backstop (D24), on the round's own clock. Keys: the first arrow shows the
+  marker on column 0, ↑/↓ move it, → digs; then each arrow digs its neighbour; Backspace undoes; Enter never digs (the
+  story's advance key).
+- A dragon flies in from the open sky along its cell's column line towards the viewer, acts above the cell (its launch
+  point at `flyHeight`, lowered under the HUD's bar, D15, never below 10 game px) and flies on; Bezzubka's fireball and
+  Běska's bolt (the beaver game's strips) drop onto the cell in 0.1 s, Buřinoha flings the stump. One sprite per dragon.
+  Each dragon draws its frames (fly 0–2, act 3–4, per-frame anchors and launch points pinned in `DEFAULTS.dragons`, step
+  B); the vector placeholder (D7) where its fly 0 fails to load.
+- The end: the water runs along the ditch (≤ 3 s), the irises bloom, the víla turns happy, 1.2 s held, then
+  "Vítězství!" with "Tahy navíc: N" (the result's only line); a loss: the víla's line, 2 s, then "Voda zůstala na louce".
+  No instructions pill: the víla says the start hint ("Kopejte strouhu z mokřiny k potůčku!", the Fable agent's line in its plural, Sára's pick, addressing all three riders) in her bubble (the pill covered a
+  dragon tile on phones: a changed answer 9, told to Sára).
+- After a loss the same meadow (Sára: "stejná"), another only through "Jiná louka" (step 2's scene with
+  `config: { newMeadow: true }`; on the play-test page a button after a loss): `pickSeed`, keyed on the generator's
+  inputs only, the last run kept for the tab in `sessionStorage` (`vn:ditchDig:lastMeadow`, not a save) and in module
+  scope; written right after the generation, won/ended written by `destroy()`; a meadow that threw is never replayed.
+- The play-test page: `?game=strouha` with the wisent game's level select (D46, reused), 7 sliders (spare moves, uses,
+  the densities, columns, the trap window's ends), a "Řádků" select, the seed (`seed=`, a random one written back; the
+  meadow shown after each round), "Jiná louka" after a loss, Hrát picking a new seed after a win. The shared code gains
+  `GAME.floors?.(moved)` (the page's floors: here the trap window kept at or above 1 − slack and low ≤ high, run once
+  after a link is read and on a person's slider moves, never on the code's own events; one rule with the třezalka's
+  plan), `setSlider` (a value with its shown number, no event), `GAME.params?.()` (the extra link pairs) and the blur on
+  Hrát for every page (in Safari the focus could stay on a select, and arrows would change it). The link field follows
+  every trusted slider move; the address bar follows on change, a select's change and right before each round.
+- The art (answer 11: all new, isometric): Runway's GPT Image 2.6 Flare (9 credits a picture at 2K with three
+  references), the Act 2a style ("manga water color style with wide brush, bright colours and warm light"), the
+  background, objects and víla lit from the upper left, the dragons evenly from above (one rule with the třezalka's
+  plan), no mirrored sprites. Gate 1 (2026-11-18): three variants of `vily_meadow_iso.png` with a pond upper left and a river
+  lower right, all rejected by Sára (2026-11-19: "It should be waterlogged meadow, no ponds and maybe some slight slope
+  where you can let the water flow down somewhere"); she picked a concept instead (a misty forest clearing, its flooded
+  meadow tilting to the lower right, where a mossy bank drops to a fern-lined brook under willows). So the ditch runs from
+  the meadow's soggiest edge (column 0's side: shallow standing water) down to the brook (the last column's side: the
+  bank), and the strips are drawn that way (`layout().strips`: `soggy`, `brook`); the grid stayed where it was. Gate 1
+  again (2026-11-19): two variants, painted to a new layout guide with the concept, the guide and `vily_meadow.png` as
+  references; Sára took D for now ("it still does not look great, but lets start with it and then we can make a better
+  one"): its original is `art/backgrounds/vily_meadow_iso_d.png` (2560×1440), deployed at 1672×941; a better
+  background later (issues.md).
+  Step B (2026-11-19, not waiting for Sára between the gates, by the coordinator's instruction; she can swap any
+  picture from the review page): the 32 sprites, 31 from Runway's GPT Image 2.6 Flare with a transparent background, the
+  background D as the style reference (306 credits in all: 12 a 1K transparent square, 8–9 a 2:3 or 3:2, 7 an edit; three
+  blocked tries refunded). The objects: 4 kinds × 3 variants, every variant used; each iris's bloom an edit of it (its
+  leaves kept); the víla from her story sprite, happy as an edit (her face only); each dragon with its rider: fly 0 from
+  the rider's story sprite, one frame of the dragon's minigame strip and the background, frames 1–4 as edits of fly 0. The
+  edits sit on their stills within a pixel (scale 0.998–1.001, offset ≤ 1 px), except Buřinoha's fly 2 (the model moved the whole
+  dragon up for the lowered wings: scale 1.008, offset (−7, 253)) and Bezzubka's fly 1: GPT Image's output filter blocked
+  that edit three times (a third-party likeness flag; act 4, fly 2 and act 3 passed, the last two on a reworded second
+  try), so it is Nano Banana 2.1's edit on white, cut out with BiRefNet (scale 0.7545, offset (6, 0)). Every picture's
+  anchor is pinned in `scripts/cropDitchSprites.mjs`'s tables (an iris's: the middle of its base, just above its
+  lowest leaf tips; a heap's, a boulder's or a stump's: the middle of a footprint as wide as its art, a quarter of its width
+  above its bottom), with its drawn share of W: brushwood 0.94–0.95, boulder 0.8, stump 0.65, and the irises 0.64–0.73,
+  narrower than planned because they are taller than wide (the art box allows 0.5 W above the cell's centre). The script
+  prints what goes into `OBJECTS`, `DEFAULTS.dragons`' frames and `VILA_ASPECT` (237 / 380, so `VILA_MAX` is now
+  203.5); its `manifest()` (the same numbers from the tables and the originals, no files written) is what
+  `tests/ditchRules.test.mjs` checks the hand copies against, with the deployed files' sizes, act 4's launch point on an
+  opaque pixel, and every edit lined up on its still (the pinned fit within 1 px of the best on a part that doesn't move).
+  Bezzubka is also the třezalka's: her prompt asked for symmetric details; the sash's tassel on Róza's right and the
+  ponytail's slight sideways fall stay one-sided (harmless mirrored, shown on the review page). Buřinoha's fallback launch
+  point (without her act frames) is under her chest, not fly 0's tail tip (high up and away). The originals keep their C2PA provenance
+  (as D32's): OpenAI/Runway's, and on Bezzubka's fly 1 fal.ai's, with an opaque request id (no name or path). The review
+  page with every picture, the game at 1280×720 and 568×270 and the set-aside background variants is a scratch folder,
+  `C:\tmp\claude\stepb\review\` (the picks are in `art/`; nothing else was generated). Two game fixes came with the art:
+  a new art dragon's sprite starts with no texture, so its first draw sets its frame's anchor (Pixi gives a loaded
+  texture (0, 0), and the frame swap ran only on a change: a dragon whose act began on fly 0 was drawn ~100 px off for up
+  to 0.1 s); and the skip button's click marks the round paused, so the guard re-arms even when the menu opened and
+  closed between two ticks (a check opens and closes it with the ticker stopped). The deployed art is 5.1 MB (the plan guessed ~3.8), the originals 118 MB in git (CI's full
+  clone carries them), and the art checks add ~10 s to `npm test` (they read the originals). The script rebuilds every
+  deployed sprite byte for byte (checked by hand on 2026-11-19, ffmpeg 8.1; not in a test: it needs ffmpeg). Only fly 0's
+  and act 4's launch points are kept (the only ones the game reads).
+Why: Sára (2026-11-17/18): "A, jedna louka, mělo by to být generované…", "1 nepruchodne, 2 ano, 3 ano, omezený, 4 stejná,
+ale dala bych tam i tlačítko na reset louky", "víc variant… ale pořád rozpoznatelné", her twelve answers, "isometricky",
+the 40 %, Těžká with 1 use and +2 ("okay, zmerit"), "šipky ano", "kredity jsou v pohode". The plan went through 49
+versions (disprover rounds, then rounds on her answers and on the sync with the třezalka); its balance players are the
+node test's: 150 meadows × 5 runs per level, measured on the implementation (the generator reproduces the prototypes'
+meadows seed for seed): the greedy player 100 / 39.3 / 0 %, the one-step child (a typical 8-year-old) 75.5 / 36.4 /
+16.5 %, the planner child (a typical 11-year-old) 98.9 / 86.0 / 37.7 %, the careful child 99.7 / 67.5 / 39.7 %, the
+wanderer 86.1 / 39.7 / 26.0 % (Lehká / Normální / Těžká); no balance player ever meets a refused undo; no first dig is
+hopeless on any meadow (a dig and its undo cost 2 moves, the slack ≥ 2).
+Consequences: the obvious way loses by its blind detours into dead ends (on most Těžká meadows its final route alone
+would fit the moves); the fallback (play-test extremes only) is exempt from "never the best", and with a custom slack its
+outcome for the obvious way is unconstrained. On the smallest phone a diggable cell's tap region is ~25–29 screen px
+(its bare diamond 22.5–26 px when crowded), about two thirds of a top-down 40 px square (Sára tries it on her phone; the
+"Řádků" select offers 4 rows). A tap on an obstacle's top standing over a diggable cell behind it digs that cell. A
+deliberate tap on the next cell within 12 px of the previous tap and 400 ms is dropped (5–6 % of placements near the
+shared edge). After a loss with `loseResult: false` a child who pauses and then presses Backspace (this game's undo) or ←
+goes Back into `reka_vily` (D45's rule ends at the first quiet press), and after a win the first habitual Backspace on
+`reka_vily_pomoc` goes Back too (a tap there replays the minigame on a new meadow with `vily` undone): a step-2 question
+(issues.md); a press within 500 ms of the round's end is swallowed by the story guard yet still ends D45's wait. The
+play-test page is no longer storage-free (the remembered meadow in `sessionStorage`; it survives Nová hra in the same
+tab, harmless). If the tab dies between `destroy()` writing `ended` and the story saving the lose scene, a reload on the
+`newMeadow` scene draws a new meadow (theoretical). A picture that fails to load is drawn as a placeholder (a coloured
+shape with a letter, the vector dragon, a coloured víla), and only that object's diamond answers taps then. A story
+config's own víla pictures (`assets`) must keep her 237 × 380 aspect: `VILA_ASPECT` and `VILA_MAX` are fixed from the
+defaults. The generation takes ~3–16 ms on average (worst ~140 ms on a desktop, ~0.6 s on a phone) once at the
+round's start, while its files load; at play-test extremes that fall back (5000 candidates) up to ~1 s on a desktop,
+a few seconds on a phone, the page frozen meanwhile (accepted: play-test extremes, or a story config with such
+values; the page then says it played the fallback). A lost play-test round's meadow can carry into the game in the
+same tab when the story's config gives the same generator inputs (harmless: a meadow of the same level). The memory key has no story id: every page on the GitHub Pages origin shares `sessionStorage`, and a value
+written by another page could only pick which seed is played (it is checked field by field). Checks: `tests/isoGrid.test.mjs` and `tests/ditchRules.test.mjs` (in `npm test`;
+fail-before `tests/mutate/ditchRules.mutate.mjs`, which runs both: the shared runner now takes several tests),
+`tests/cropDitchSprites.test.mjs` (in `npm test`), `tests/browser/ditch.test.mjs` (by hand; its layouts from
+`tests/browser/ditchLayouts.mjs`), with step B's checks that measure the art: each dragon's act-4 launch point through
+the sprite's own transform on the path point and above its cell, every frame on its pinned anchor (the first one
+fly 0), the shot's drawn length, the launch frame's art under the bar at 568×270 on cell (0, 3) (where the bar lowers
+Bezzubka and Běska), the bloom swap (the cell's centre, the bloom's
+anchor and share), the víla's pictures filling her box. The
+browser checks' fail-before: `tests/mutate/ditchBrowser.mutate.mjs` (44 mutations of the game and the page, each failing
+the check it is for, on a copy of the working tree served by its own Vite; a control run of those checks first), and the
+test run on the code before the feature (every check fails but one: the other pages' look, a regression guard).

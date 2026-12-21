@@ -5,8 +5,8 @@ Plain JavaScript + Vite, rendered with PixiJS, deployed to GitHub Pages.
 
 - Live: https://sara-wokounova.github.io/draci-jezdkyne/
 - Repo: `git@github.com:sara-wokounova/draci-jezdkyne.git`, branch `main`
-- Status: early development. Story is partially written; two minigames exist, both in the story
-  (the badger rescue since D45).
+- Status: early development. Story is partially written; four minigames exist: the beaver battle, the badger rescue
+  (D45) and the wisent's song (D46) in the story, the víly's ditch (D47) on the play-test page only so far.
 
 More docs in this directory (keep them current):
 
@@ -48,12 +48,17 @@ node tests/browser/zubrStory.test.mjs <base url>   # the wisent song in the stor
 node tests/mutate/zubrRules.mutate.mjs          # fail-before for its rules test (D46; MUTATE_TMP)
 node tests/zubrSfx.test.mjs                    # the wisent song's sounds (ffmpeg; levels, rebuild)
 bash scripts/build-zubr-sfx.sh [--measure]     # its sounds from Sára's picks (PICK in the script; refuses while "?")
-                                                # (npm test also runs tests/cropBadgerSprites.test.mjs: its art/ guard)
+node tests/browser/ditch.test.mjs <base url>   # the víly's ditch on the play-test page (D47; D45's Back rule with it)
+node tests/mutate/ditchRules.mutate.mjs        # fail-before for its rules and isoGrid tests (D47; MUTATE_TMP)
+node tests/mutate/ditchBrowser.mutate.mjs      # fail-before for its browser checks (D47; its own Vite on PORT, MUTATE_TMP)
+node scripts/cropDitchSprites.mjs              # its 32 sprites from art/minigames/vily-ditch/ (D47; prints the numbers for ditchRules.js)
+                                                # (npm test also runs tests/cropBadgerSprites.test.mjs and
+                                                # tests/cropDitchSprites.test.mjs: their art/ guards)
 ```
 
 `npm test` (D38) runs `tests/storyflow.test.mjs`, `tests/autosave.test.mjs`, `tests/story.test.mjs`,
 `tests/act2a.test.mjs` (Act 2a's calendar and text rules, D40; the badger rescue's minigame paths and cub count, D45; the wisent song's, D46), `tests/badgerRules.test.mjs` (the badger rescue's rules
-and balance, D42), `tests/zubrRules.test.mjs` (the wisent song's rules, lyric and balance, D46), `tests/cropBadgerSprites.test.mjs` (that script's `art/` guard, D42; its fake repo in the same temp folder) and `tests/story-history.test.mjs` (needs git; its synthetic repos live in the system temp folder, or `STORY_TEST_TMP`: run it
+and balance, D42), `tests/zubrRules.test.mjs` (the wisent song's rules, lyric and balance, D46), `tests/isoGrid.test.mjs` (the isometric projection, D47), `tests/ditchRules.test.mjs` (the víly's ditch's rules and its art's tables, generator, hit-testing and balance, D47), `tests/cropBadgerSprites.test.mjs` and `tests/cropDitchSprites.test.mjs` (those scripts' `art/` guards, D42, D47; their fake repos in the same temp folder) and `tests/story-history.test.mjs` (needs git; its synthetic repos live in the system temp folder, or `STORY_TEST_TMP`: run it
 locally as `STORY_TEST_TMP=C:/tmp/claude/story-test-tmp npm test` in Git Bash (forward slashes: bash eats backslashes),
 `$env:STORY_TEST_TMP='C:\tmp\claude\story-test-tmp'; npm test` in PowerShell, the temp-folder rule); a failure stops the deploy. No linter. Most Playwright check scripts (and the node checks for the sprite scripts, the music and the
 sound-effect files, which need ffmpeg) still live outside the repo (see the Tests section of workflow.md; moving them
@@ -69,11 +74,13 @@ index.html                 DOM shell: #pixi-host canvas, #top-controls (← Back
                            Nová hra confirmation, Nastavení, Galerie);
                            #rotate-hint (portrait phones, outside #game-root); links public/manifest.webmanifest
 playtest.html              the play-test page (D33): #pixi-host, the slider panel #pt-panel (#pt-switch: Bobři / Jezevčata /
-                           Zubr, D42, D46; #pt-level, the level select; #pt-latency), #rotate-hint; no manifest
+                           Zubr / Strouha, D42, D46, D47; #pt-level, the level select; #pt-rows, the ditch's rows;
+                           #pt-latency; #pt-new "Jiná louka" and #pt-meadow, the ditch's), #rotate-hint; no manifest
 playtest/index.html        …/playtest/ (the address handed out): a redirect to ../playtest.html keeping the query
 src/main.js                wires DOM elements → startVisualNovel()
 src/playtest.js            the play-test page: `?game=jezevci` the badger rescue (14 sliders, no field= in its link,
-                           D42), `?game=zubr` the wisent song (9 sliders, the level select `level=`: per-level sliders
+                           D42), `?game=strouha` the víly's ditch (7 sliders, the level select, the "Řádků" select `rows=`, the meadow's
+                           `seed=`; its floors hook `GAME.floors` keeps the trap window honest; D47), `?game=zubr` the wisent song (9 sliders, the level select `level=`: per-level sliders
                            jump to the level's defaults; the audio latency line; no music; D46), else the beavers: 15 sliders (beavers, goal, flights, each dragon's speeds, Anna's thorn),
                            the URL as its only state (+ field=WxH in the copied link), one round per "Hrát", the panel
                            inert 500 ms after it; the game's saved volumes read, never written; window.__vn (the test
@@ -147,6 +154,19 @@ src/engine/
                            'playback' for the round (Safari 17+); HUD_TEXTS (the HUD's title, zubrRules' SONG, and texts)
     zubrTones.js           the song's tones synthesised with Web Audio (D46): a flute voice per key, Rubínka's reed
     zubrStars.js           STAR_SHAPES and drawStar (the five stars' shapes)
+    isoGrid.js             the 2:1 isometric projection, pure and generic (D47; the třezalka's too): createIso (toScreen,
+                           toGround, cellAt, groundMatrix), fitDiamond, depth, depthKey, diamond, inSquare, inArtRect
+    ditchRules.js          the víly's ditch's rules, pure (D47): DEFAULTS, LAYOUT, OBJECTS (the pictures' anchors and
+                           drawn widths), normalize, layout, the generator (five rules, the constructed fallback),
+                           solve, greedy (the obvious way), the round (createState, classify, dig, undo, canUndo,
+                           hopeless: exact), pickCell (hit-testing), dropTap (the double-tap gap), pickSeed /
+                           readMemory / writeMemory (the same meadow after a loss, sessionStorage), hudView, waterTiming
+    ditchDig.js            the víly's ditch in Pixi (D47): the meadow on vily_meadow_iso.png's rectangle, the ground
+                           drawn through the projection (the ditch, the water strips, the faint grid, the shadows), the
+                           objects by depth, the víla and her bubble (the start hint, "Kosatce ne!", the ending lines),
+                           the dragons' fly-through (their frames on pinned anchors; vector placeholders when they fail), the controls (three dragon
+                           tiles, Zasypat); taps and keys queued and handled in the tick's backstop on the round's own
+                           clock (the start guard, the hold, the pauses); lastMeadowInfo; HUD_TEXTS
     minigameHud.js         DOM overlay: title, score, skip menu, result dialog (Czech labels; the hits line; its
                            Pokračovat behind guardTaps; the top bar hidden under it, D33)
     dragonAttack.js        the "Dračí nálet na bobry" minigame (all tunables in DEFAULTS, exported for the play-test page
@@ -166,9 +186,11 @@ public/story/story-v2.json the story's main file (fetched at runtime, not bundle
                            them characters.json and compatibility.json (movedScenes, D39);
                            public/story/story.json is the old story, frozen for cached old tabs (never edited)
 tests/                     the node checks (npm test, D38); tests/browser/ (Playwright, D42: badger.test.mjs,
-                           badgerStory.test.mjs, zubr.test.mjs, zubrStory.test.mjs) and tests/mutate/ (fail-before runners sharing runMutations.mjs, D42,
-                           D45); the rest of the Playwright suite still in C:\tmp\claude
+                           badgerStory.test.mjs, zubr.test.mjs, zubrStory.test.mjs, ditch.test.mjs with ditchLayouts.mjs) and tests/mutate/
+                           (fail-before runners sharing runMutations.mjs, D42, D45, D47); the rest of the Playwright suite
+                           still in C:\tmp\claude
 public/assets/             backgrounds/, characters/<id>/<id>_<pose>.png, minigames/dragon-attack/, minigames/badger-rescue/,
+                           minigames/vily-ditch/ (D47),
                            minigames/dragon-attack/sfx/ (the effects, mp3, ≤ 15 KB each; the badger rescue's in
                            minigames/badger-rescue/sfx/, ≤ 20 KB, D45; the wisent song's in minigames/zubr/sfx/,
                            D46), music/ (mp3, ~3.6–4.8 MB
@@ -186,9 +208,12 @@ scripts/reexportCreatures.mjs    a creature's poses on one canvas (D37): node sc
                                  only, writes public/assets/characters/<id>/ (every pose of the creature together)
 scripts/measureEmmaAnchors.mjs   prints Emma's attack anchors, found from her face in each attack frame (D32; no arguments)
 scripts/cropBadgerSprites.mjs    the badger rescue's 15 sprites from art/ and jezevec_neutral.png (D42; no arguments; ffmpeg)
+scripts/cropDitchSprites.mjs     the víly's ditch's sprites from art/minigames/vily-ditch/ (D47; its tables pin every
+                                 picture's anchor, share, fit and launch point; manifest() for the test; ffmpeg)
 art/                             source art kept in git but not deployed (originals of the packed strips, Emma's flight
                                  poses and their frames list, the beaver sheets, the badger rescue's sprites
-                                 (minigames/badger-rescue/), the backgrounds, the music and the sound effects)
+                                 (minigames/badger-rescue/), the víly's ditch's (minigames/vily-ditch/), the backgrounds,
+                                 the music and the sound effects)
 .github/workflows/deploy.yml     push to main → npm ci → npm test → build → GitHub Pages
 ```
 
@@ -346,6 +371,25 @@ Good to know: conditions inside a scene see that scene's own changes (its `set`/
   `reexportCreatures.mjs` for jezevec makes them stale, and `tests/badgerRules.test.mjs`'s alignment check fails then)
   and cropped to the still's exact size. Made by `node scripts/cropBadgerSprites.mjs` (no arguments; reads art/ and
   characters/jezevec, writes the 15 files; the stills rebuild byte for byte).
+- The víly's ditch (D47): `vily_meadow_iso.png` (Runway's GPT Image 2.6 Flare, 9 credits a picture at 2K; the Act 2a
+  style; painted to a layout guide drawn by a scratch script: the 9×5 diamond of `LAYOUT` in ditchRules.js, the soggiest
+  edge upper left (shallow standing water), the mossy bank and the brook lower right, the forest edges, the controls' and
+  the víla's corners; Sára's picked concept (Runway task `979bfb51-612d-4904-82d1-b3f5deb3cbf0`) and `vily_meadow.png` as
+  references; no flowers or rings inside the diamond, light mist over it). The deployed file is gate 1's
+  variant D (original `art/backgrounds/vily_meadow_iso_d.png`, 2560×1440, 16:9; the first round's pond pictures and
+  variant E were set aside), scaled as above; Sára wants a better one later (issues.md). The objects (4 kinds × 3
+  variants and 3 blooming irises), the víla (neutral, happy) and the dragons with their riders (fly 0–2, act 3–4; step B,
+  2026-11-19, GPT Image 2.6 Flare transparent, the background D as the style reference; the edits lined up on their
+  stills; Bezzubka's fly 1 by Nano Banana 2.1, cut out with BiRefNet, after GPT Image's filter blocked it): originals in
+  `art/minigames/vily-ditch/`, made by `node scripts/cropDitchSprites.mjs` (objects 288 px wide, the víla 380 tall, fly 0
+  384 wide, every edit at its still's scale), each picture's anchor, share, size and launch point pinned in its tables and
+  printed for `OBJECTS`, `DEFAULTS.dragons` and `VILA_ASPECT` in ditchRules.js (`tests/ditchRules.test.mjs` checks the
+  copies against its `manifest()` and the files). A new or re-rolled picture: its original in `art/`, its row in the
+  script's tables (an edit's fit found by a scratch search on the still's part in `PARTS`; a re-rolled still makes stale its
+  edits, its `PARTS` rectangle and its hand-measured points: an object's anchor, a dragon's anchor and launch points), run the script, copy what it prints (already in the code's shape); a new
+  víla aspect also moves `VILA_MAX` (its node check, workflow.md). The alternatives Sára can swap in are on the review
+  page, `C:\tmp\claude\stepb\review\` (scratch). The grid's place is `LAYOUT`, never bent to a painting: a
+  picture that doesn't fit it is regenerated.
 - The wisent song (D46) needs no new art: `mountain_meadow.png`, `zubr_neutral.png` (its painted misty eyes; the eye and
   nostril points are config, checked on the file by `tests/zubrRules.test.mjs`: a re-exported wisent fails it until
   they are measured again), Róza's story poses (unflipped: they face left) and Bezzubka's fly strip; the stars, the mist,

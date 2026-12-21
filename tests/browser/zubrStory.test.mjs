@@ -94,7 +94,7 @@ async function loseRound(page) {
 await check('story: the first visit\'s new lines (6–8, 10–13 without the grove), a tap into the round: its HUD, no music', async (page) => {
   const lines = await toRound(page);
   assert.deepEqual(lines, [5, 6, 7, 8, 10, 11, 12, 13]);
-  assert.equal(await page.evaluate(() => window.__vn.minigames.activeGame.constructor.name), 'ZubrMelodyMinigame');
+  assert.equal(await page.evaluate(() => typeof window.__vn.minigames.activeGame?.state?.phase), 'string', 'no wisent round running'); // not constructor.name: a build minifies it
   assert.equal(await page.textContent('.mg-title'), 'Píseň proti kletbám'); // SONG in zubrMelody.js
   assert.equal(await page.evaluate(() => window.__vn.audio.currentKey), null, 'a music track in the round');
   assert.equal(await page.evaluate(() => window.__vn.sceneId), 'hory_zubr_zpev');

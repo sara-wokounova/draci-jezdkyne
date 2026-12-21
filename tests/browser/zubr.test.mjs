@@ -136,6 +136,9 @@ const listenersOf = async (page, cdp, scripts) => {
   }
   return out;
 };
+// The listener checks tell the game's listeners by their script, zubrMelody.js: only the dev server serves it on its
+// own (a build bundles it with the HUD and the page, whose listeners can't be told apart), so they skip on a build.
+const devServer = (page) => page.evaluate(() => Boolean(document.querySelector('script[src*="@vite/client"]')));
 async function cdpListeners(page) {
   const cdp = await page.context().newCDPSession(page);
   const scripts = new Map();
@@ -599,6 +602,7 @@ await check('audio: a hidden page mutes Howler (the tones go through its master 
 await check('audio: the voices offline: a note ≈ −14 dBFS RMS, the red tone within 3 dB, six voices ≤ 0.75 after the bus, a new note on a key cuts the last', async (page) => {
   await open(page);
   const imported = await page.evaluate(async () => {
+    if (!document.querySelector('script[src*="@vite/client"]')) return false; // a build: no /src/ to import (no 404)
     try {
       await import('/src/engine/minigames/zubrTones.js');
       return true;
@@ -712,6 +716,7 @@ await check('skip while loading: no listener and no ticker left', async (page) =
   let released = false;
   await page.route(/zubr_neutral\.png/, (route) => { if (released) route.continue(); else held.push(route); });
   await open(page);
+  if (!(await devServer(page))) return console.log('skip the skipped game\'s listeners (a build: zubrMelody.js is bundled)');
   const listeners = await cdpListeners(page);
   await page.waitForTimeout(1500);
   const tickerBefore = await page.evaluate(() => window.__vn.stage.app.ticker.count);
@@ -740,6 +745,7 @@ await check('skip while loading: no listener and no ticker left', async (page) =
 });
 await check('after a lost round: the hold\'s document listeners are gone', async (page) => {
   await open(page);
+  if (!(await devServer(page))) return console.log('skip the hold\'s listeners (a build: zubrMelody.js is bundled)');
   const listeners = await cdpListeners(page);
   await page.click('#pt-play');
   await page.waitForFunction(() => window.__vn?.minigames?.activeGame?.state);

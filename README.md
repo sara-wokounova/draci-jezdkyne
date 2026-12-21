@@ -307,6 +307,28 @@ In the story (D45) it is the badger event's quest: `reka_jezevec` → `reka_jeze
 → `reka_jezevec_pomoc` (won, or skipped as won), or `reka_jezevec_prohra`: no line, a free retry and a give-up choice
 (`"giveUp": true`, which costs the half-day without the helper and offers the event again later).
 
+### The víly's ditch (`type: "ditchDig"`)
+
+"Strouha pro víly" (D47): a ditch dug turn by turn from the meadow's soggiest edge (column 0) down to the brook (the last column) on a
+generated isometric meadow (9 × 5 cells by default). A tap (or the arrow keys: the first shows a marker on column 0,
+↑/↓ move it, → digs; then each arrow digs that neighbour) digs a cell next to the ditch's end for a move; irises are
+impassable; brushwood, a boulder and a stump each take their dragon (Bezzubka, Běska, Buřinoha) and one of its uses.
+Zasypat (or Backspace) fills the last cell back for a move and returns its obstacle and its dragon's use. Won on
+reaching the brook; lost when the moves run out or the brook can't be reached within them any more. After a loss the
+same meadow again (kept for the tab in `sessionStorage`), another with `config: { newMeadow: true }`. Play it on
+`assets/backgrounds/vily_meadow_iso.png`. Tunables (in `DEFAULTS` in `src/engine/minigames/ditchRules.js`, the pure
+rules the node checks play): `cols` (8–10) and `rows` (4–5), and per difficulty (`{ easy, normal, hard }`, or one
+value for all) `density` (`{ iris, obstacle }`), `uses` (1–3), `slack` (spare moves, 2–10) and `trapWindow`
+(`[low, high]`, whole numbers: how many moves the obvious way loses by; clamped into 1 − slack … 6); `seed` (a whole
+number plays that meadow), `newMeadow`, `dragonSpeed`, `waterSeconds`, `gridLines`, `sizes` (`dragon` in tiles,
+`vila` in game px), `labels` (the víla's lines `start`, `kosatce`, `noMoves`, `outOfMoves`, read from
+`minigame.config.labels`: the HUD's own texts, `score`, `resultHits`, `resultLose`, come from `HUD_TEXTS` in
+ditchDig.js and a scene's `labels`), `assets` (`vilaNeutral`, `vilaHappy`: the víla's pictures; keep her 237 × 380 aspect, which the
+layout is fixed to) and `sounds`. The game shows no instructions pill and ignores a scene's
+`instructions` (the víla says the start hint). A value that isn't a number (or not a whole number where one is needed)
+falls back to the default; a number outside its range is clamped (except `sizes.dragon`, which falls back, and a
+`trapWindow` with its low end above its high one, which takes the level's default); `seed` is reduced to 32 bits.
+
 ### Play-test page
 
 `playtest.html` (handed out as `…/playtest/`, a redirect that keeps the query) plays one round of a minigame at a
@@ -315,10 +337,13 @@ dragon's flight and shot speed, Anna's thorn angle, gravity and her wait between
 `?game=jezevci` is the badger cubs rescue (D42) with 14 sliders of its own (the cubs 9 (the default since D44) or D42's 7, the current, the mother's
 saves, the floods, the branch, the reach, the dive, each dragon's speed, the current's speed-up at high water, D43: last
 in the link; a link without `rise=` plays at its default (2 since D44), `rise=1` turns it off); its link carries no
-field size.
+field size. `?game=strouha` is the víly's ditch (D47): the level select, 7 sliders (spare moves, uses, the densities,
+columns, the trap window's ends), a "Řádků" select (`rows=`), and the meadow's `seed=` (a random one when the link has
+none; "Jiná louka" after a lost round picks another, Hrát after a win too); after each round it names the meadow played.
 The values live only in the URL (written when a slider is let go); "Kopírovat odkaz" copies a `playtest.html?…` link
 that also records the tester's field size (`field=WxH`, in game px; information only, never read back). It uses the
-game's saved music and effects volumes and never saves anything. Dev: `http://localhost:5173/playtest.html`.
+game's saved music and effects volumes and never saves anything (only a strouha round remembers its meadow for the
+tab in `sessionStorage`, D47). Dev: `http://localhost:5173/playtest.html`.
 
 ## Navigation controls
 

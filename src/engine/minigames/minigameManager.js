@@ -2,6 +2,7 @@ import { MinigameHud } from './minigameHud.js';
 import { DragonAttackMinigame } from './dragonAttack.js';
 import { BadgerRescueMinigame, HUD_TEXTS as BADGER_HUD } from './badgerRescue.js';
 import { ZubrMelodyMinigame, HUD_TEXTS as ZUBR_HUD } from './zubrMelody.js';
+import { DitchDigMinigame, HUD_TEXTS as DITCH_HUD } from './ditchDig.js';
 
 /**
  * Manages the registry of available minigames and runs them as part of the
@@ -34,6 +35,7 @@ export class MinigameManager {
     this.register('dragonAttack', (context) => new DragonAttackMinigame(context));
     this.register('badgerRescue', (context) => new BadgerRescueMinigame(context), BADGER_HUD);
     this.register('zubrMelody', (context) => new ZubrMelodyMinigame(context), ZUBR_HUD);
+    this.register('ditchDig', (context) => new DitchDigMinigame(context), DITCH_HUD);
   }
 
   /**

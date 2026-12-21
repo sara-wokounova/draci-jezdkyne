@@ -5,6 +5,38 @@ Severity: **P0** broken for everyone · **P1** blocks play on some setups · **P
 
 ## Open
 
+### P3 — Three of the ditch's pictures have small flaws (D47, 2026-11-19)
+Běska's fly 1 (`art/minigames/vily-ditch/beska_fly1.png`) has both wing tips cut flat by the generated canvas (shown on
+half the flap cycle); `beska_act4.png` carries faint halo pixels (alpha 9–40) that make its box 434×288 instead of
+~383×263 (only her invisible appear and vanish points move); `burinoha_act3.png` and `beska_act3.png` keep a faint light haze
+(alpha 1–8, ~3 % at most) from their cut-out, so a light cloud shows round the dragon for the act frames' ~0.25 s, and
+their outlines are a little lighter than fly 0's. The happy víla's edit moved her foot a little: ~2 texture px of its
+faint lowest pixels fall outside the neutral's box and are cut. A re-roll (or an outpaint) fixes either; then re-pin its
+fit and copy the script's output (CLAUDE.md, Assets).
+
+### P3 — The víly's ditch background is to be improved (Sára, 2026-11-19)
+Sára on gate 1's variant D (`vily_meadow_iso.png`): "it still does not look great, but lets start with it and then we
+can make a better one". Kept for now; a new background must fit `LAYOUT` as D does (the layout guide in D47).
+
+### P3 — The víly's ditch isn't finished: its story (D47, 2026-11-18)
+Step 1 is done: the game on the play-test page (`…/playtest/?game=strouha`) with its art (run A, the background D taken
+for now; run B on 2026-11-19, the 32 sprites, every pick Claude's, the review page in `C:\tmp\claude\stepb\review\` for
+Sára to ask for re-rolls). To do: step 2: `reka_vily` → the minigame → a lose scene (a retry, "Jiná louka" as a scene with
+`config: { newMeadow: true }`, a give-up), the Fable texts, the sounds (`sounds` in ditchRules.js all `null`).
+
+### P3 — After the ditch's round a paused Backspace or ← goes Back into reka_vily (D47, found in planning, 2026-11-18)
+D45's Back rule ends at the first press after 500 ms of key quiet, but this game is turn-based: Backspace (undo) and ←
+(dig left) are its ordinary moves, made after pauses. After a loss with `loseResult: false` a child who presses
+Backspace on the lose scene goes Back to `reka_vily`'s last line; after a win the first habitual Backspace on
+`reka_vily_pomoc` does the same (a tap there replays the minigame on a new meadow with `vily` undone). A question for
+step 2's plan (for example a result dialog after a loss for this game, or the lose scene's choices taking the focus).
+
+### P3 — Three copies of the per-level config helpers (found by review D47, 2026-11-18)
+`LEVELS`, `byLevel` and the whole-number clamps exist in badgerRules.js, zubrRules.js and ditchRules.js, with different
+rules: the badger's and the wisent's fall back on an out-of-range whole number, the ditch's clamps it (its plan's rule);
+the labels are filtered by a `strings()` helper in two and inline in the third. The třezalka would add a fourth. Fix
+when it lands: one set in configRules.js (keeping each game's documented rule as a parameter), the games' checks rerun.
+
 ### P2 — Most repeatable checks live outside the repo (Sára, 2026-11-17)
 Sára: "všechny testy, které nejsou dočasné a měly by se pouštět opakovaně, by měly být v adresáři tests v repository
 hry". Since D42 `tests/browser/badger.test.mjs` and `tests/mutate/badgerRules.mutate.mjs` are in the repo
@@ -100,7 +132,7 @@ change the same rule in `src/playtest.js` (its keydown listener; `playtest.mjs` 
 `…/playtest/` is deployed with the game, for Sára's testers. Remove `playtest.html`, `playtest/`, `src/playtest.js`,
 `src/styles/playtest.css` and their two Vite inputs when the testing is over (Sára decides). Meanwhile: `src/playtest.js`
 hard-codes the story id (`draci-jezdkyne-z-vlpu`, for the saved volumes), `assets/music/battle.mp3` and
-`assets/backgrounds/dam_02.png` (since D42 also `assets/music/zachrana.mp3` and `assets/backgrounds/badger_flood.png`); renaming any of them (Pages' cache has made renames necessary before, D31) means updating
+`assets/backgrounds/dam_02.png` (since D42 also `assets/music/zachrana.mp3` and `assets/backgrounds/badger_flood.png`; since D47 `assets/music/vily_magic.mp3` and `assets/backgrounds/vily_meadow_iso.png`); renaming any of them (Pages' cache has made renames necessary before, D31) means updating
 it there too, or the page loses its music, background (the generated fallback, D20) or the saved volumes. Once the page
 goes, `export` on dragonAttack.js's `worldScale` has no other user (`DEFAULTS` is also read by badgerRescue.js, D42).
 
@@ -236,6 +268,16 @@ the volume: there it can sound for up to ~400 ms. Check that it stays silent els
 `music-race.mjs` "switch while starting".
 
 ## Fixed
+
+### P2 — The víly meadow background showed a castle and a trampled ring (Sára, 2026-11-19) — fixed 2026-11-19, not yet live
+`vily_meadow.png` (the story's `reka_vily*` scenes) had a castle on the hill top right, against D34 (no castles in the
+10th century), and a trampled ring in the grass in the middle. Sára: "ten obrazek na pozadi v pribehu pro vily to bude
+chtit pregenerovat. A taky odtam vyhodit ten kruh v trave". The folklore has víly dancing in a ring (Serbo-Croatian
+*vilino kolo*), and some accounts say grass grows thicker where they danced (Czech *čarodějné kruhy* are mushroom
+rings), but nothing says a flattened circle is left behind. Fix: one Runway edit of the original (the same meadow
+without the castle and the ring, 9 credits), the new original as `art/backgrounds/vily_meadow.png`, scaled as
+CLAUDE.md's Assets say (the old one is in git history). Sára: "obrazek z pribehu vil je ted v poradku". Live once
+committed and deployed.
 
 ### P3 — The badger rescue wasn't in the story (D42, 2026-11-17) — fixed 2026-11-17 (D45), not yet live
 Step 2 of D42: `reka_jezevec` went straight to `reka_jezevec_pomoc`. Fix (D45): `reka_jezevec` → the minigame

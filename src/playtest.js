@@ -6,6 +6,8 @@ import { MinigameManager } from './engine/minigames/minigameManager.js';
 import { DEFAULTS, worldScale } from './engine/minigames/dragonAttack.js';
 import { DEFAULTS as BADGER } from './engine/minigames/badgerRules.js';
 import { DEFAULTS as ZUBR, LEVELS } from './engine/minigames/zubrRules.js';
+import { DEFAULTS as DITCH, LEVELS as DITCH_LEVELS, RANGES as DR, pickSeed, seedOf, trapFloor } from './engine/minigames/ditchRules.js';
+import { lastMeadowInfo } from './engine/minigames/ditchDig.js';
 import { isPlainObject } from './engine/minigames/configRules.js';
 import { Howler } from 'howler';
 import { AudioManager } from './engine/audioManager.js';
@@ -15,8 +17,10 @@ import { fullscreenOnTap } from './engine/inputController.js';
 import { TAP_GUARD_MS } from './engine/uiController.js';
 
 // The play-test page (D33): one round of a minigame at a time, its main numbers on sliders, the URL the only state (a
-// tester sends Sára the link). Nothing is sent anywhere or stored. `?game=jezevci` plays the badger cubs rescue (D42),
-// `?game=zubr` the wisent's song (D46, with a level select: `level=`); without it, the beaver battle, as before.
+// tester sends Sára the link). Nothing is sent anywhere; a strouha round remembers its meadow for the tab in
+// sessionStorage (vn:ditchDig:lastMeadow, D47), nothing else is stored. `?game=jezevci` plays the badger cubs rescue
+// (D42), `?game=zubr` the wisent's song (D46, with a level select: `level=`), `?game=strouha` the víly's ditch (D47:
+// the level select, a rows select, the meadow's seed); without it, the beaver battle, as before.
 
 const [ROZA, EMMA, ANNA] = DEFAULTS.dragons; // in DEFAULTS' order (spec() too)
 // [group, URL key, label, min, max, step, default, hint]; spec() passes each value into the game's config.
@@ -69,6 +73,18 @@ const ZUBR_SLIDERS = [
   ['Tichý hlas', 'calm', 'Ťuknutí za sekundu', 1, 8, 0.125, ZUBR.voice.calm],
   ['Píseň', 'beat', 'Doba (s)', 0.3, 1, 0.05, ZUBR.beat],
 ];
+// The víly's ditch (D47): per-level sliders as the wisent's; the rows select and the seed are its own (`rows=`, `seed=`
+// after the sliders in the link). The trap window's ends never go below 1 − slack and stay low ≤ high (its floors hook).
+const levelTable = (pick) => Object.fromEntries(DITCH_LEVELS.map((level) => [level, pick(level)]));
+const STROUHA_SLIDERS = [
+  ['Kolo', 'slack', 'Rezerva tahů', ...DR.slack, 1, DITCH.slack, 'tahy navíc nad nejkratší strouhu'],
+  ['Kolo', 'uses', 'Použití každého draka', ...DR.uses, 1, DITCH.uses],
+  ['Louka', 'iris', 'Hustota kosatců', ...DR.iris, 0.01, levelTable((l) => DITCH.density[l].iris)],
+  ['Louka', 'obstacle', 'Hustota překážek', ...DR.obstacle, 0.01, levelTable((l) => DITCH.density[l].obstacle)],
+  ['Louka', 'cols', 'Sloupců', ...DR.cols, 1, DITCH.cols],
+  ['Past', 'trapLo', 'Past: od', ...DR.trapEnd, 1, levelTable((l) => DITCH.trapWindow[l][0]), 'o kolik tahů prohraje přímá cesta'],
+  ['Past', 'trapHi', 'Past: do', ...DR.trapEnd, 1, levelTable((l) => DITCH.trapWindow[l][1])],
+];
 const GAMES = {
   beavers: {
     game: 'beavers', // never written into its URL: the page as before D42
@@ -99,6 +115,23 @@ const GAMES = {
     tones: true, // synthesised tones: the latency line, the audio set up at the page's load and inside the Hrát click
     spec: zubrSpec,
   },
+  strouha: {
+    game: 'strouha',
+    sliders: STROUHA_SLIDERS,
+    scene: { background: { type: 'image', src: 'assets/backgrounds/vily_meadow_iso.png' } }, // the game draws on it
+    music: ['vily_magic', 'assets/music/vily_magic.mp3'],
+    heading: 'Zkušební strouha pro víly',
+    field: false,
+    levels: true,
+    spec: strouhaSpec,
+    floors: strouhaFloors,
+    beforeRound: () => { // after a win Hrát plays a new meadow; the address bar follows (a drag back fired no change)
+      if (lastOutcome === 'victory') pageSeed = randomSeed();
+      writeUrl();
+    },
+    afterRound: showMeadow,
+    params: () => [['rows', rowsSelect.value], ['seed', String(pageSeed)]],
+  },
 };
 const asked = new URLSearchParams(location.search).get('game');
 const GAME = asked && asked !== 'beavers' && Object.hasOwn(GAMES, asked) ? GAMES[asked] : GAMES.beavers;
@@ -118,6 +151,19 @@ document.querySelector('#pt-defaults').href = inUrl ? `playtest.html?game=${GAME
 document.querySelector(`#pt-switch [data-game="${GAME.game}"]`).setAttribute('aria-current', 'page');
 const levelSelect = document.querySelector('#pt-level');
 document.querySelector('#pt-level-row').hidden = !GAME.levels;
+const strouha = GAME === GAMES.strouha;
+const rowsSelect = document.querySelector('#pt-rows');
+const newMeadow = document.querySelector('#pt-new');
+const meadowLine = document.querySelector('#pt-meadow');
+document.querySelector('#pt-rows-row').hidden = !strouha;
+// rows= and seed= before readUrl (params() reads them): 4 or 5, else 5; a whole number reduced to 32 bits (mulberry32
+// would play a bigger one as another), else a random seed, written back by the load's writeUrl.
+const urlParams = new URLSearchParams(location.search);
+rowsSelect.value = urlParams.get('rows') === '4' ? '4' : '5';
+const askedSeed = (urlParams.get('seed') ?? '').trim() === '' ? NaN : Number(urlParams.get('seed'));
+let pageSeed = seedOf(askedSeed) ?? randomSeed();
+let lastOutcome = null; // the last round's on this page
+const shows = {}; // each slider's shown value (setSlider writes through it, dispatching nothing)
 document.querySelector('#pt-latency').hidden = !GAME.tones;
 const inputs = buildSliders(document.querySelector('#pt-sliders'));
 readUrl();
@@ -125,7 +171,8 @@ readUrl();
 const stage = await createPixiStage(document.querySelector('#pixi-host'));
 const visuals = new VisualRenderer(stage, { characters: {} });
 const minigames = new MinigameManager(stage, { root });
-// The game's own saved volumes, read only (same origin, the story id): this page never saves.
+// The game's own saved volumes, read only (same origin, the story id): this page never saves them (only a strouha round
+// remembers its meadow for the tab, D47).
 const volumes = AutoSave.readSettings('draci-jezdkyne-z-vlpu'); // read only: both save keys stay as they are
 // A game without music still gets the manager: its hidden-page mute (D22) covers the effects too.
 const audio = new AudioManager(GAME.music ? { [GAME.music[0]]: GAME.music[1] } : {}, volumes.musicVolume);
@@ -150,6 +197,7 @@ window.addEventListener('resize', () => {
 });
 
 for (const input of Object.values(inputs)) input.addEventListener('change', writeUrl);
+rowsSelect.addEventListener('change', writeUrl);
 // A level change: the per-level sliders jump to that level's defaults; every other value stays (no reload).
 levelSelect.addEventListener('change', () => {
   levelDefaults();
@@ -173,6 +221,11 @@ document.querySelector('#pt-copy').addEventListener('click', async () => {
 });
 
 let playing = false;
+newMeadow.addEventListener('click', () => {
+  if (playing) return;
+  pageSeed = randomSeed();
+  playRound();
+});
 // Enter and Space are attacks during a round: they don't press the HUD's skip buttons (as inputController does in the
 // game, D33); the result's Pokračovat takes them.
 document.addEventListener('keydown', (event) => {
@@ -180,22 +233,40 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
   }
 });
-play.addEventListener('click', async () => {
+play.addEventListener('click', () => playRound());
+async function playRound() {
   if (playing) return; // Enter, an attack key, would otherwise start a second round
   playing = true;
+  // In Safari a click doesn't focus a button: the focus could stay on a select, and arrows (the ditch's moves) would
+  // change it during the round.
+  document.activeElement?.blur?.();
   panel.hidden = true;
+  GAME.beforeRound?.();
   if (GAME.tones) { // inside the click: the tones' bus on the live context, resumed by a user activation
     effectsOutput();
     resumeAudio();
     setTimeout(showLatency, 1500);
   }
   const level = GAME.levels ? levelSelect.value : 'normal'; // the beavers' and the badger's sliders set Normální's values
-  await minigames.run(GAME.spec(level), { difficulty: level });
+  lastOutcome = await minigames.run(GAME.spec(level), { difficulty: level });
   if (GAME.tones) showLatency();
+  GAME.afterRound?.();
   panel.hidden = false;
   guardPanel();
   playing = false;
-});
+}
+
+/** After a strouha round: the meadow played (a fallback said aloud); "Jiná louka" only after a loss. */
+function showMeadow() {
+  const info = lastMeadowInfo();
+  meadowLine.hidden = info?.seed !== pageSeed; // a skip before the generation leaves no line
+  meadowLine.textContent = `Louka č. ${pageSeed}${info?.fallback ? ' (náhradní louka: s těmito hodnotami se žádná nenašla)' : ''}`;
+  newMeadow.hidden = lastOutcome !== 'failure';
+}
+
+function randomSeed() {
+  return pickSeed(null, { seed: null }, Math.random); // the game's own rule for a new seed
+}
 
 function buildSliders(container) {
   const found = {};
@@ -214,7 +285,16 @@ function buildSliders(container) {
     input.value = String(isPlainObject(value) ? value.normal : value);
     const output = document.createElement('output');
     const show = () => { output.textContent = input.value.replace('-', '−'); };
-    input.addEventListener('input', show);
+    input.addEventListener('input', (event) => {
+      show();
+      // A person moving it (readUrl's and levelDefaults' own events only show values): the page's floors, then the
+      // link field (a drag back to where it began fires no change).
+      if (event.isTrusted) {
+        GAME.floors?.(input);
+        if (!GAME.field) updateLink(); // a field size reads the stage, maybe not made yet: those pages follow on change
+      }
+    });
+    shows[key] = show;
     row.append(Object.assign(document.createElement('span'), { textContent: label }), input, output);
     groups.get(group).append(row);
     if (hint) groups.get(group).append(Object.assign(document.createElement('small'), { className: 'pt-hint', textContent: `(${hint})` }));
@@ -238,6 +318,13 @@ function readUrl() {
     input.value = String(Number(raw));
     input.dispatchEvent(new Event('input')); // its shown value
   }
+  GAME.floors?.(); // the page's floors on the link's final values (no slider moved)
+}
+
+/** A slider's value from code: its shown number follows, no event (the floors hook isn't re-entered). */
+function setSlider(key, value) {
+  inputs[key].value = String(value);
+  shows[key]();
 }
 
 /** The per-level sliders at the selected level's defaults. */
@@ -252,7 +339,7 @@ function levelDefaults() {
 function query() {
   const values = Object.entries(inputs).map(([key, input]) => [key, input.value]);
   const head = inUrl ? [['game', GAME.game], ...(GAME.levels ? [['level', levelSelect.value]] : [])] : [];
-  return new URLSearchParams([...head, ...values]);
+  return new URLSearchParams([...head, ...values, ...(GAME.params?.() ?? [])]);
 }
 
 /** The audio's own latency figure (base + output), once a round's context runs; Safari reports none. */
@@ -332,6 +419,34 @@ function zubrSpec(level) {
       beat: value('beat'),
     },
   };
+}
+
+function strouhaSpec(level) {
+  return {
+    type: 'ditchDig', // its title the game's own (HUD_TEXTS)
+    allowSkip: true,
+    config: {
+      slack: { [level]: value('slack') },
+      uses: { [level]: value('uses') },
+      density: { [level]: { iris: value('iris'), obstacle: value('obstacle') } },
+      trapWindow: { [level]: [value('trapLo'), value('trapHi')] },
+      cols: value('cols'),
+      rows: Number(rowsSelect.value),
+      seed: pageSeed, // the page always passes its seed: it wins in pickSeed
+    },
+  };
+}
+
+/** The trap window as normalize plays it: both ends at least 1 − slack, then low ≤ high (a moved trap slider pushes the
+ *  other; else the high is raised to the low). `moved`: the slider a person moved, if any. Values only through
+ *  setSlider; the sliders' min stays −9 (a min changed by code clamps the value silently). */
+function strouhaFloors(moved) {
+  const floor = trapFloor(value('slack'));
+  for (const key of ['trapLo', 'trapHi']) if (value(key) < floor) setSlider(key, floor);
+  if (value('trapLo') > value('trapHi')) {
+    if (moved === inputs.trapHi) setSlider('trapLo', value('trapHi'));
+    else setSlider('trapHi', value('trapLo'));
+  }
 }
 
 function beaverSpec() {

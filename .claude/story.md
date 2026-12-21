@@ -215,8 +215,11 @@ a big water on the shortest night, flooding the riders' gord on the way). Acts 2
   noc. / Slyšíš? Volám jméno tvé, / vrať se k sobě, srdce mé.“ (`LYRIC` in zubrRules.js); it is the melody (`melodie`)
   the finale can reuse to wake Bezzubka. After Sára's play-test (2026-11-18): a replay button instead of the automatic
   replay, every level echoing the four lines one at a time (Těžká flawless), the words shown; its three sounds are her
-  picks. The víly's drain and the search from
-  the dragon's back not yet. Flagged for Sára in the wisent's texts: `hory_zubr_pomoc` line 1's "chvilku" and the
+  picks. The víly's drain (D47: "Strouha pro víly", a ditch dug from the
+  meadow's soggiest edge down to the brook on a generated isometric meadow, each dragon clearing one kind of obstacle) is built on the
+  play-test page (`…/playtest/?game=strouha`) with its art (the background D for now, Sára wants a better one; the objects,
+  the víla and the dragons with their riders made 2026-11-19); its story wiring in `reka_vily` with the Fable texts (step 2) not yet. The search
+  from the dragon's back not yet. Flagged for Sára in the wisent's texts: `hory_zubr_pomoc` line 1's "chvilku" and the
   wisent's own herd (lines 4, 15, pomoc 5 and 8), near the song.
 - Dragons: Róza rides Bezzubka, Emma Běska, Anna Buřinoha (Sára, 2026-11-15).
 - Lunch branch ends with the flooded town (bad ending). Its end-card text was
