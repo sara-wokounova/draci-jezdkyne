@@ -344,7 +344,10 @@ forest every round. Tunables (in `DEFAULTS` in `src/engine/minigames/herbRules.j
 play), per difficulty (`{ easy, normal, hard }`, or one number for all): `time` (s till dawn), `wisps` (0–10, whole),
 `wispsOnWay` (0–3, whole), `lightRadius`, `glintRange`, `sniff.cooldown`, `daze`; for all: `sniff.show`,
 `gladeRange` (how far the moonlit glades show), `immune`, `speed`, `accel`, `arrive`, `pickRadius`, `wispHit`, `seed`
-(a whole number plays that forest), `sizes.clearing`, `assets` and `sounds` (`sniff`, `found`, `daze`, `dawn`). A
+(a whole number plays that forest), `sizes.clearing`, `assets` (`floor`, `tree1`–`tree11`, `clearing1`–`3`,
+`clearingStart`, `herb`, `dragonFront`, `dragonBack`: paths, or `null` for that picture's placeholder; D52: the two dragon
+strips are taken only together and at `DRAGON_ART`'s size, else the vector dragon) and `sounds`
+(`sniff`, `found`, `daze`, `dawn`). A
 value that isn't a number falls back to the default and a number outside its range is clamped, also against the others
 so every forest stays winnable: `time` is raised to what the speed and the wisps need, `glintRange` to `lightRadius`,
 `gladeRange` to `lightRadius` + 80, `accel` to 3 × `speed`. The forest's shape (the clearings, the herbs' distances,

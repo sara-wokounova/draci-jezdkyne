@@ -6,8 +6,8 @@ Plain JavaScript + Vite, rendered with PixiJS, deployed to GitHub Pages.
 - Live: https://sara-wokounova.github.io/draci-jezdkyne/
 - Repo: `git@github.com:sara-wokounova/draci-jezdkyne.git`, branch `main`
 - Status: early development. Story is partially written; five minigames exist: the beaver battle, the badger rescue
-  (D45), the wisent's song (D46) and the night search for the silver St John's wort (D50, D51; placeholder art until its
-  run B) in the story, the víly's ditch (D47, D49) on the play-test page only so far.
+  (D45), the wisent's song (D46) and the night search for the silver St John's wort (D50, D51, its art D52; its sounds
+  still to pick) in the story, the víly's ditch (D47, D49) on the play-test page only so far.
 
 More docs in this directory (keep them current):
 
@@ -55,15 +55,16 @@ node tests/mutate/ditchBrowser.mutate.mjs      # fail-before for its browser che
 node scripts/cropDitchSprites.mjs              # its 32 sprites from art/minigames/vily-ditch/ (D47; prints the numbers for ditchRules.js)
 node tests/browser/herb.test.mjs <base url>    # the night search (třezalka) on the play-test page (D50)
 node tests/browser/herbStory.test.mjs <base url>   # the night search in the story (D51: the lose screen, the give-up, the vědma)
-node tests/mutate/herbRules.mutate.mjs         # fail-before for its rules test (D50; HERB_BANDS=0 runs; BANDS=1 the band one; MUTATE_TMP)
-node tests/mutate/herbBrowser.mutate.mjs       # fail-before for its browser checks (D50, D51; its own Vite on PORT, MUTATE_TMP)
-                                                # (npm test also runs tests/cropBadgerSprites.test.mjs and
-                                                # tests/cropDitchSprites.test.mjs: their art/ guards)
+node tests/mutate/herbRules.mutate.mjs         # fail-before for its rules test (D50; quick runs; ART=1 the art's, D52; BANDS=1 the band one; MUTATE_TMP)
+node tests/mutate/herbBrowser.mutate.mjs       # fail-before for its browser checks (D50–D52; its own Vite on PORT, MUTATE_TMP)
+node scripts/cropHerbSprites.mjs               # its art from art/minigames/herb-search/ (D52; prints DRAGON_ART's cell, anchor, stay box and scale)
+                                                # (npm test also runs tests/cropBadgerSprites.test.mjs,
+                                                # tests/cropDitchSprites.test.mjs and tests/cropHerbSprites.test.mjs: their art/ guards)
 ```
 
 `npm test` (D38) runs `tests/storyflow.test.mjs`, `tests/autosave.test.mjs`, `tests/story.test.mjs`,
 `tests/act2a.test.mjs` (Act 2a's calendar and text rules, D40; the badger rescue's minigame paths and cub count, D45; the wisent song's, D46; the night search's and the vědma's welcome, D51), `tests/badgerRules.test.mjs` (the badger rescue's rules
-and balance, D42), `tests/zubrRules.test.mjs` (the wisent song's rules, lyric and balance, D46), `tests/isoGrid.test.mjs` (the isometric projection, D47), `tests/ditchRules.test.mjs` (the víly's ditch's rules and its art's tables, generator, hit-testing and balance, D47), `tests/herbRules.test.mjs` (the night search's rules, generator, trees, facing and balance, D50; ~1 minute, `HERB_BANDS=0` skips the balance bands), `tests/cropBadgerSprites.test.mjs` and `tests/cropDitchSprites.test.mjs` (those scripts' `art/` guards, D42, D47; their fake repos in the same temp folder) and `tests/story-history.test.mjs` (needs git; its synthetic repos live in the system temp folder, or `STORY_TEST_TMP`: run it
+and balance, D42), `tests/zubrRules.test.mjs` (the wisent song's rules, lyric and balance, D46), `tests/isoGrid.test.mjs` (the isometric projection, D47), `tests/ditchRules.test.mjs` (the víly's ditch's rules and its art's tables, generator, hit-testing and balance, D47), `tests/herbRules.test.mjs` (the night search's rules, generator, trees, facing and balance, D50, and its art against its script's tables and originals, D52; ~1 minute, `HERB_BANDS=0` skips the balance bands, `HERB_ART=0` the art's ~25 s), `tests/cropBadgerSprites.test.mjs`, `tests/cropDitchSprites.test.mjs` and `tests/cropHerbSprites.test.mjs` (those scripts' `art/` guards, D42, D47, D52; their fake repos in the same temp folder) and `tests/story-history.test.mjs` (needs git; its synthetic repos live in the system temp folder, or `STORY_TEST_TMP`: run it
 locally as `STORY_TEST_TMP=C:/tmp/claude/story-test-tmp npm test` in Git Bash (forward slashes: bash eats backslashes),
 `$env:STORY_TEST_TMP='C:\tmp\claude\story-test-tmp'; npm test` in PowerShell, the temp-folder rule); a failure stops the deploy. No linter. Most Playwright check scripts (and the node checks for the sprite scripts, the music and the
 sound-effect files, which need ffmpeg) still live outside the repo (see the Tests section of workflow.md; moving them
@@ -176,15 +177,18 @@ src/engine/
                            the dragons' fly-through (their frames on pinned anchors; vector placeholders when they fail), the controls (three dragon
                            tiles, Zasypat); taps and keys queued and handled in the tick's backstop on the round's own
                            clock (the start guard, the hold, the pauses); lastMeadowInfo; HUD_TEXTS
-    herbRules.js           the night search's rules, pure (D50): DEFAULTS, RANGES, normalize (the floors that keep every
-                           config winnable), the generator (five rules, the mirrored constructed fallback), placeTrees,
+    herbRules.js           the night search's rules, pure (D50): DEFAULTS (the art's paths, D52), RANGES, normalize (the
+                           floors that keep every config winnable), the generator (five rules, the mirrored constructed
+                           fallback), TREE (its kinds: the eleven trees' pictures), placeTrees (each tree's kind by the seed),
+                           DRAGON_ART (the strips' cell, anchor, the art's hover box and drawn scale, the script's),
                            the round (createState, step, advance: the flight, the sniff, finds, the daze and the wisp's
                            move, dawn), searched glades, glintAlpha / lightAlpha / gladeAlpha / heat, facing, hudView
     herbSearch.js          the night search in Pixi (D50): the isometric forest round the dragon (isoGrid.js; the camera an
                            offset, the floor, the trees by depth fading in front of the light), the night overlay (one
                            radial texture + four rectangles, tinted; the dawn), the moonlit copies, herbs, glints, wisps,
-                           the dragon over its shadow, the sniff arrow, the dawn bar; the held pointer's four rules
-                           every frame, the keys, Čenichej (hud.addAction); placeholders while art is missing; HUD_TEXTS
+                           the dragon over its shadow (its two strips by the facing, mirrored right, moonlight-tinted,
+                           flapping 10 fps / 6 hovering, D52), the sniff arrow, the dawn bar; the held pointer's four rules
+                           every frame, the keys, Čenichej (hud.addAction); placeholders where a picture is missing; HUD_TEXTS
     minigameHud.js         DOM overlay: title, score, skip menu, result dialog (Czech labels; the hits line; its
                            Pokračovat behind guardTaps; the top bar hidden under it, D33); a game's "Jak hrát" card and its
                            "?" button (setHelp / openHelp / closeHelp / helpOpen, D49); addAction, a big action button
@@ -211,7 +215,7 @@ tests/                     the node checks (npm test, D38); tests/browser/ (Play
                            D50); the rest of the Playwright suite
                            still in C:\tmp\claude
 public/assets/             backgrounds/, characters/<id>/<id>_<pose>.png, minigames/dragon-attack/, minigames/badger-rescue/,
-                           minigames/vily-ditch/ (D47),
+                           minigames/vily-ditch/ (D47), minigames/herb-search/ (D52),
                            minigames/dragon-attack/sfx/ (the effects, mp3, ≤ 15 KB each; the badger rescue's in
                            minigames/badger-rescue/sfx/, ≤ 20 KB, D45; the wisent song's in minigames/zubr/sfx/,
                            D46), music/ (mp3, ~3.6–4.8 MB
@@ -231,9 +235,13 @@ scripts/measureEmmaAnchors.mjs   prints Emma's attack anchors, found from her fa
 scripts/cropBadgerSprites.mjs    the badger rescue's 15 sprites from art/ and jezevec_neutral.png (D42; no arguments; ffmpeg)
 scripts/cropDitchSprites.mjs     the víly's ditch's sprites from art/minigames/vily-ditch/ (D47; its tables pin every
                                  picture's anchor, share, fit and launch point; manifest() for the test; ffmpeg)
+scripts/cropHerbSprites.mjs      the night search's art from art/minigames/herb-search/ (D52: the floor made seamless, the
+                                 trees in their cells, the glades 2:1, the herb, the dragon's two composited strips; its
+                                 tables pin every foot, fit, pin and region; manifest() for the test; ffmpeg, pngjs)
 art/                             source art kept in git but not deployed (originals of the packed strips, Emma's flight
                                  poses and their frames list, the beaver sheets, the badger rescue's sprites
-                                 (minigames/badger-rescue/), the víly's ditch's (minigames/vily-ditch/), the backgrounds,
+                                 (minigames/badger-rescue/), the víly's ditch's (minigames/vily-ditch/), the night search's
+                                 (minigames/herb-search/), the backgrounds,
                                  the music and the sound effects)
 .github/workflows/deploy.yml     push to main → npm ci → npm test → build → GitHub Pages
 ```
@@ -412,12 +420,27 @@ Good to know: conditions inside a scene see that scene's own changes (its `set`/
   víla aspect also moves `VILA_MAX` (its node check, workflow.md). The alternatives Sára can swap in are on the review
   page, `C:\tmp\claude\stepb\review\` (scratch). The grid's place is `LAYOUT`, never bent to a painting: a
   picture that doesn't fit it is regenerated.
-- The night search for the silver St John's wort (D50): no art yet (run A): every picture a placeholder drawn in Pixi
-  (the floor a flat colour, vector trees drawn once per variant into a texture, glades, the herb and the vector dragon) and every `DEFAULTS.assets` path
-  `null`; the night, the lights, the wisps, the arrow and the dawn bar are procedural for good. Run B makes the plan's
-  list (`C:\tmp\claude\plans\trezalka.md`, Art: the floor tile, four trees padded into 110 × 150 cells, four glades,
-  the herb, the dragon's front and back 6-frame strips with Soňa, the front set built on the ditch's Bezzubka) after
-  Sára's gate 1 (the floor, a tree, a glade and a test frame of the shared dragon, `C:\tmp\claude\trezalka-art\gate1.html`).
+- The night search for the silver St John's wort (D50, D52): Runway's GPT Image 2.6 Flare, transparent, 2K (2026-12-21;
+  Sára's gate 1 picked the floor C and took the oak, the glade and Bezzubka with Soňa as the references), originals in
+  `art/minigames/herb-search/`, made by `node scripts/cropHerbSprites.mjs` into `public/assets/minigames/herb-search/`:
+  `floor.jpg` (seamless, 2048 px, drawn 1024 game px), `tree1–11.png` (two oaks, two beeches, the old linden, two spruces,
+  a pine, two birches, an alder: `TREE.kinds`' order, named `tree_<kind><n>.png` in `art/`; each 220 × 300, its trunk's foot
+  at the bottom centre),
+  `clearing1–3.png` and `clearing_start.png` (512 × 256, the 2:1 ellipse's rim faded), `herb.png` (160 tall) and
+  `dragon_front.png` / `dragon_back.png` (6 frames each: frame 1 run A's Soňa edit of the ditch's Bezzubka, the back frame 1
+  made from it, the rest edits of their frame 1, each lined up by a pinned fit and given frame 1's riders, head and saddle
+  inside its set's `region`; one cell for both; `DRAGON_ART` in herbRules.js holds the cell, the anchor, the stay box and the
+  scale the script prints: the hover box and the fade's core's height come from the art; rule 3's snaps keep the placeholder's box).
+  The night, the lights, the wisps, the arrow and the dawn bar are procedural; `DRAGON_TINT` (herbSearch.js) is the moonlight on the
+  daylight dragon. A re-rolled picture: its original in `art/` (a tree or the herb needs nothing else: their feet are
+  computed; a new tree also its `TREES` row and its `TREE_KINDS` entry in the same place, and the count 11 in README,
+  tests/herbRules.test.mjs's snapshot and tests/browser/herb.test.mjs, besides comments and check names); an edit's row in the script's tables (its fit from a scratch search with the node test's own error on its set's
+  `fit` part: the test's message names a better pin); a re-rolled frame 1 makes stale its set's edits, `tips`, `body`,
+  `region` and `fit`; then the script run, its printed numbers copied into `DRAGON_ART`, `npm test` and `tests/browser/herb.test.mjs`
+  (`tests/mutate/herbRules.mutate.mjs` anchors its `ART=1` mutations on the script's rows and herbRules.js's `TREE_KINDS` and
+  `DRAGON_ART`: run with `ART=1`, it prints
+  ANCHOR when one goes stale). The alternatives not used (a second back frame 1, a second herb) and the game's screenshots are
+  on the review page, `C:\tmp\claude\trezalka-art\runB\review.html` (scratch).
 - The wisent song (D46) needs no new art: `mountain_meadow.png`, `zubr_neutral.png` (its painted misty eyes; the eye and
   nostril points are config, checked on the file by `tests/zubrRules.test.mjs`: a re-exported wisent fails it until
   they are measured again), Róza's story poses (unflipped: they face left) and Bezzubka's fly strip; the stars, the mist,

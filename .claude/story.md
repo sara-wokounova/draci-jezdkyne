@@ -225,11 +225,11 @@ meadow, a "Jak hrát" card: "Strouha pro víly", a ditch dug from the
   play-test page (`…/playtest/?game=strouha`) with its art (the background D for now, Sára wants a better one; the objects,
   the víla and the dragons with their riders made 2026-11-19); its story wiring in `reka_vily` with the Fable texts (step 2) not yet. The search
   from the dragon's back (D50, D51: "Stříbrná třezalka", Soňa's night search in `a2_noc`, a free flight over an isometric
-  night forest, three sprigs before dawn, will-o'-the-wisps that daze the dragon, Čenichej's arrow) is built with
-  placeholder art and wired into the story (run A, 2026-12-21: the game, its play-test page `…/playtest/?game=trezalka`,
+  night forest, three sprigs before dawn, will-o'-the-wisps that daze the dragon, Čenichej's arrow) is built
+  and wired into the story (run A, 2026-12-21: the game, its play-test page `…/playtest/?game=trezalka`,
   `a2_noc`'s and `a2_noc_bludicky`'s lines edited in place, the lose screen, the night given up `a2_noc_rano` (Soňa
   sends the girls home and searches on alone, Sára's "varianta A"), the vědma's warm welcome `vedma_vitani`; all texts by
-  the Fable agent, approved in the plan); its art (run B) after Sára's gate 1, its sounds after her picks. Flagged for Sára in the wisent's texts: `hory_zubr_pomoc` line 1's "chvilku" and the
+  the Fable agent, approved in the plan); its art made after Sára's gate 1 (run B, D52, 2026-12-21: eleven trees of six kinds, the glades, the herb, the dragon's two flaps with Soňa behind Róza), its sounds after her picks. Flagged for Sára in the wisent's texts: `hory_zubr_pomoc` line 1's "chvilku" and the
   wisent's own herd (lines 4, 15, pomoc 5 and 8), near the song.
 - Dragons: Róza rides Bezzubka, Emma Běska, Anna Buřinoha (Sára, 2026-11-15).
 - Lunch branch ends with the flooded town (bad ending). Its end-card text was

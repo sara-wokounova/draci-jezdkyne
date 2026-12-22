@@ -1,7 +1,8 @@
 // The night search for the silver St John's wort (D50) on the play-test page (`?game=trezalka`): the page's level select,
 // sliders, floors and link; then the round, mostly with the ticker stopped and update() stepped by hand: the held
 // pointer's rules (steering from the drawn body, the stay box, the snaps and latches), the keys, Čenichej, the camera,
-// the night, the facing, the trees' fade, the pauses, the end, D24's backstop and a skip while loading. The rules
+// the night, the facing, the trees' fade, the pauses, the end, D24's backstop and a skip while loading; and its art
+// (D52): the pictures, the dragon's strips, their boxes and the placeholders when they fail. The rules
 // themselves are checked in node (tests/herbRules.test.mjs).
 //   node tests/browser/herb.test.mjs <base url>   (ONLY=<part of a check name>; base url default http://localhost:5173/)
 // Needs a running server (npm run dev, npm run preview, or the live site) and the installed Chrome. No check reads
@@ -216,7 +217,7 @@ await check('steering: a held finger flies the dragon by its vector from the dra
   g = await game(page);
   assert.ok(dist(g.d, target) < 5 && Math.hypot(g.d.vx, g.d.vy) < 5, 'reached and hovering');
 });
-await check('steering: a finger held on the dragon for 2 s (its body, a wing, its shadow) keeps it hovering; a wisp beside the wing: no snap, no daze', async (page) => {
+await check('steering: a finger held on the dragon for 2 s (its body, a wing, the riders\' heads, its shadow) keeps it hovering; a wisp beside the wing (inside the placeholder\'s box): no snap, no daze', async (page) => {
   await open(page);
   await runGame(page, { wisps: 1 });
   await place(page, { x: 1600, y: 900 });
@@ -232,7 +233,8 @@ await check('steering: a finger held on the dragon for 2 s (its body, a wing, it
   const b = await bodyAt(page);
   const sh = await shadowAt(page);
   const scale = (await game(page)).scale;
-  for (const p of [b, { x: b.x + 50 * scale, y: b.y }, { x: sh.x + 20 * scale, y: sh.y + 5 * scale }]) {
+  // The riders' heads 40 game px above the body (they reach ~47 up, the art's hover box 53, D52; the placeholder's 35 didn't).
+  for (const p of [b, { x: b.x + 50 * scale, y: b.y }, { x: b.x, y: b.y - 40 * scale }, { x: sh.x + 20 * scale, y: sh.y + 5 * scale }]) {
     const d0 = (await game(page)).d;
     await page.mouse.move(p.x, p.y);
     await page.mouse.down();
@@ -413,9 +415,10 @@ await check('Čenichej: Space sniffs once (the arrow from the body towards the n
     g.sniffQueued = true;
     window.__h.step(1);
     const body = window.__h.scr(s.dragon.x, s.dragon.y, 48);
-    return { dx: g.arrowStart.x - body.x, dy: g.arrowStart.y - body.y };
+    return { dx: g.arrowStart.x - body.x, dy: g.arrowStart.y - body.y, top: g.stayBox[1] };
   });
-  assert.ok(Math.abs(start.dx) < 1e-6 && start.dy <= -44.99, `the arrow starts ${-start.dy} above the body (the box 35 + 10)`);
+  assert.ok(start.top < -45, `the art's hover box: its top ${-start.top} above the body, over the riders' heads`);
+  assert.ok(Math.abs(start.dx) < 1e-6 && start.dy <= start.top - 9.99, `the arrow starts ${-start.dy} above the body (the box ${-start.top} + 10)`);
   // Warmer nearer: the colour at 300 is the near colour.
   const colours = await page.evaluate(() => {
     const g = window.__h.g();
@@ -479,7 +482,9 @@ await check('the camera: the shadow centred under the HUD bar (also at the world
       const s = await shadowAt(page);
       assert.ok(Math.abs(s.x - w / 2) < 1 && Math.abs(s.y - (bar.bottom + h) / 2) < 1, `${w}×${h} at ${JSON.stringify(p)}: ${JSON.stringify(s)}`);
       const b = await bodyAt(page);
-      assert.ok(b.y - 30 > bar.bottom, `${w}×${h}: the dragon under the bar`);
+      // The art's top, CSS px (it follows from the centring above with room to spare: a regression guard).
+      const top = await page.evaluate(() => window.__h.g().stayBox[1] * window.__h.g().view.scale);
+      assert.ok(b.y + top > bar.bottom, `${w}×${h}: the dragon under the bar`);
     }
     const dawn = await page.evaluate(() => { const g = window.__h.g(); return { x: g.dawnBox.x * g.view.scale, y: g.dawnBox.y * g.view.scale, h: g.dawnBox.h * g.view.scale }; });
     assert.ok(dawn.y >= bar.bottom && Math.abs(dawn.x - bar.left) < 1 && dawn.h >= 8, `${w}×${h} dawn bar ${JSON.stringify(dawn)}`);
@@ -615,6 +620,149 @@ await check('facing, fades: ↑ then ← turn the dragon (mirrored for the right
   });
   assert.deepEqual(alpha, [0.55, 1, 0]);
 });
+await check('art: every picture its file; the dragon\'s front strip facing down, its back strip up, mirrored right, moonlight-tinted; 10 fps flying, 6 hovering, a turn keeps the cycle; the trees a mix of all eleven pictures', async (page) => {
+  await open(page);
+  await runGame(page, { wisps: 0 });
+  await place(page, { x: 1600, y: 900 });
+  const missing = await page.evaluate(() => Object.entries(window.__h.g().tex).filter(([, t]) => !t).map(([k]) => k));
+  assert.deepEqual(missing, [], 'every picture loaded');
+  const art = () => page.evaluate(() => {
+    const g = window.__h.g();
+    const s = g.dragonSprite;
+    const set = ['down', 'up'].find((k) => g.dragonFrames[k].includes(s.texture)) ?? null;
+    return { set, index: set && g.dragonFrames[set].indexOf(s.texture), flap: g.flapTime, tint: s.tint, flip: g.dragonView.scale.x, facing: g.facing, speed: Math.hypot(g.state.dragon.vx, g.state.dragon.vy) };
+  });
+  let a = await art();
+  assert.deepEqual([a.set, a.facing, a.flip, a.tint], ['down', 'downRight', -1, 0xc4cce6]);
+  await page.keyboard.down('ArrowRight');
+  await step(page, 30); // up to speed
+  const f0 = (await art()).flap;
+  await step(page, 60);
+  a = await art();
+  assert.ok(Math.abs(a.flap - f0 - 10) < 0.05, `flying: ${(a.flap - f0).toFixed(2)} frames in 1 s, not 10`);
+  assert.equal(a.index, Math.floor(a.flap) % 6, 'the frame by the flap');
+  const beforeTurn = a.flap;
+  await page.keyboard.down('ArrowUp');
+  await step(page, 30);
+  a = await art();
+  assert.deepEqual([a.set, a.facing, a.flip, a.index], ['up', 'upRight', -1, Math.floor(a.flap) % 6], 'turned: the back strip');
+  assert.ok(Math.abs(a.flap - beforeTurn - 5) < 0.05, `the cycle kept through the turn (${(a.flap - beforeTurn).toFixed(2)} frames in 0.5 s)`);
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.down('ArrowLeft');
+  await step(page, 40);
+  a = await art();
+  assert.deepEqual([a.set, a.facing, a.flip], ['up', 'upLeft', 1]);
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('ArrowUp');
+  await step(page, 120); // slows to a hover
+  a = await art();
+  assert.ok(a.speed < 1, `still flying at ${a.speed}`);
+  await step(page, 60);
+  const b = await art();
+  assert.ok(Math.abs(b.flap - a.flap - 6) < 0.05, `hovering: ${(b.flap - a.flap).toFixed(2)} frames in 1 s, not 6`);
+  const kinds = await page.evaluate(() => new Set(window.__h.g().treeViews.map((v) => v.texture)).size);
+  assert.equal(kinds, 11, 'the trees a mix of all eleven pictures');
+});
+
+await check('art: the boxes: the art\'s core box fades her over a herb behind the riders\' heads, not under the wing; on Těžká a light-edge glint inside the art\'s hover box still snaps; a press on the riders\' heads on a wisp\'s glow latches and dazes', async (page) => {
+  await open(page);
+  await runGame(page, { wisps: 0 });
+  await place(page, { x: 1600, y: 900 });
+  // The art's boxes (D52): a lit herb 22 game px above the body (behind the riders' heads, outside the placeholder's core)
+  // fades the dragon; on Těžká a press on a glint at the light's edge, inside the art's hover box, snaps to its herb.
+  const fade = await page.evaluate(() => {
+    const g = window.__h.g();
+    const s = g.state;
+    const up = window.__h.gnd(0, -(48 + 22)); // a screen offset up from the shadow, on the ground
+    s.herbs.forEach((h, i) => { h.found = false; h.x = i ? -9999 : s.dragon.x + up.x; h.y = i ? -9999 : s.dragon.y + up.y; });
+    Object.assign(s.dragon, { vx: 0, vy: 0 });
+    g.update(1e-6);
+    return [g.dragonView.alpha, g.stayBox[1]];
+  });
+  assert.ok(fade[0] === 0.55 && fade[1] < -45, `the art's core box (top ${fade[1]}): the herb behind the riders' heads fades the dragon`);
+  const beside = await page.evaluate(() => {
+    const g = window.__h.g();
+    const s = g.state;
+    const o = window.__h.gnd(55, -(48 + 22)); // under the wing: 55 across, the herb's 40 px clear of the core's ±30
+    Object.assign(s.herbs[0], { x: s.dragon.x + o.x, y: s.dragon.y + o.y });
+    g.update(1e-6);
+    return g.dragonView.alpha;
+  });
+  assert.equal(beside, 1, 'a herb under the wing (outside the core, inside the hover box) doesn\'t fade her');
+  await open(page);
+  await runGame(page, { wisps: 0 }, { level: 'hard' });
+  // The herb's screen offset from the shadow (the glint 20 above it, the body 48 above the shadow): its glint at (0, −45),
+  // (40, −42) and (60, −38.5) from the body, each herb ~146 ground px away, just outside the light (145).
+  for (const [sx, sy] of [[0, -73], [40, -70], [60, -66.5]]) {
+    const h = await page.evaluate(([x, y]) => {
+      const g = window.__h.g();
+      const s = g.state;
+      g.target = null;
+      const o = window.__h.gnd(x, y);
+      s.herbs.forEach((hh, i) => { hh.found = false; hh.x = i ? -9999 : s.dragon.x + o.x; hh.y = i ? -9999 : s.dragon.y + o.y; });
+      Object.assign(s.dragon, { vx: 0, vy: 0 });
+      g.update(1e-6);
+      return { x: s.herbs[0].x, y: s.herbs[0].y, box: g.stayBox };
+    }, [sx, sy]);
+    const [x0, y0, x1, y1] = h.box; // the glint (sx, sy + 28) from the body: in the art's hover box, not the placeholder's
+    assert.ok(sx >= x0 && sx <= x1 && sy + 28 >= y0 && sy + 28 <= y1 && sy + 28 < -35, `(${sx}, ${sy + 28}) in the art's box only`);
+    const glint = await clientOf(page, h, 20);
+    await page.mouse.move(glint.x, glint.y);
+    await page.mouse.down();
+    await step(page, 1);
+    const g = await game(page);
+    await page.mouse.up();
+    assert.deepEqual([g.target?.x, g.target?.y], [h.x, h.y], `Těžká: the light-edge glint at (${sx}, ${sy + 28}) snaps`);
+  }
+  // The other side of that rule (D52, kept on purpose): a press on the riders' heads, inside the art's hover box and outside
+  // the placeholder's, on a wisp's glow (drawn over the dragon) latches it and dazes her.
+  await open(page);
+  await runGame(page, {}, { level: 'normal' });
+  await page.evaluate(() => {
+    const g = window.__h.g();
+    const s = g.state;
+    s.cfg = { ...s.cfg, wispDriftSpeed: 0, wispDrift: 0 };
+    const p = window.__h.gnd(0, -70); // the glow 22 above its wisp, the body 48 above the shadow: the glow at (0, −44)
+    s.forest.clearings[s.wisps[0].clearing] = { ...s.forest.clearings[s.wisps[0].clearing], x: s.dragon.x + p.x, y: s.dragon.y + p.y };
+    window.__h.step(1);
+  });
+  const heads = await bodyAt(page);
+  const sc = (await game(page)).scale;
+  await page.mouse.move(heads.x, heads.y - 40 * sc);
+  await page.mouse.down();
+  await step(page, 1);
+  const latched = (await game(page)).pointer?.latch?.kind;
+  await step(page, 120);
+  const dazes = (await game(page)).dazes;
+  await page.mouse.up();
+  assert.deepEqual([latched, dazes >= 1], ['wisp', true], 'a press on the riders\' heads on a wisp\'s glow latches it (rule 3) and dazes her');
+});
+
+await check('art missing: every picture a 404 → the placeholders (the vector dragon untinted with its own hover box, the flat floor), the round plays; one strip off, or a strip of another size → the vector dragon too', async (page) => {
+  await page.route('**/minigames/herb-search/**', (route) => route.fulfill({ status: 404, body: '' }));
+  await open(page);
+  await runGame(page, { wisps: 0 });
+  const r = await page.evaluate(() => {
+    const g = window.__h.g();
+    return { loaded: Object.values(g.tex).filter(Boolean).length, sprite: Boolean(g.dragonSprite), tiled: 'tileScale' in g.floor, trees: g.treeViews.length, tint: g.dragonView.children[0].tint, stay: g.stayBox };
+  });
+  assert.deepEqual([r.loaded, r.sprite, r.tiled, r.tint], [0, false, false, 0xffffff]);
+  assert.deepEqual(r.stay, [-60, -35, 60, 35], 'the placeholder\'s own hover box');
+  assert.ok(r.trees > 500);
+  await page.keyboard.down('ArrowRight');
+  await step(page, 60);
+  await page.keyboard.up('ArrowRight');
+  assert.ok((await game(page)).t > 0.9, 'the round plays');
+  await page.unroute('**/minigames/herb-search/**');
+  await open(page); // a fresh page
+  await runGame(page, { wisps: 0, assets: { dragonBack: null } });
+  assert.equal(await page.evaluate(() => Boolean(window.__h.g().dragonSprite)), false, 'one strip off: the placeholder');
+  await open(page);
+  await runGame(page, { wisps: 0, assets: { dragonBack: 'assets/minigames/herb-search/tree1.png' } }); // loads, another size
+  const odd = await page.evaluate(() => { const g = window.__h.g(); return [Boolean(g.tex.dragonBack), Boolean(g.dragonSprite)]; });
+  assert.deepEqual(odd, [true, false], 'a strip of another size: the placeholder');
+});
+
 await check('pauses: while the skip menu is open no time passes, a canvas press sets no target, Space queues no sniff', async (page) => {
   await open(page);
   await runGame(page, { wisps: 0 }, { live: true });

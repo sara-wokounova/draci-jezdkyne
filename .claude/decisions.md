@@ -1722,3 +1722,103 @@ game, the HUD, the CSS and the play-test page first with `act2a.json` and the st
 the story. Checks: `tests/act2a.test.mjs` (the night's game, retry and
 give-up, the amulets only through the victory, `noc_prohra` only from the give-up and never with them, the night's
 half-day, the vědma's exact lines per memory; fail-before `tests/mutate/act2a.mutate.mjs`), `tests/browser/herbStory.test.mjs`.
+
+## D52 — The night search's art (run B): eleven trees of six kinds, the dragon's two composited strips (2026-12-21) — Accepted
+Supersedes: D50's "four trees, four glades" (now eleven trees, four glades), its "every asset path `null`" (now the art's
+paths; `null` in a config still draws that picture's placeholder) and its stay box and core box for the art (now measured
+on it); the plan's front frames 3 and 5 as the víly ditch's fly 0 and fly 2 with Soňa composited and touched up (now
+Runway edits of front frame 1, like 2, 4 and 6).
+Decision:
+- The art (`C:\tmp\claude\plans\trezalka.md`, Art) after Sára's gate 1 (2026-12-21): the floor C (leaf litter and ferns), the
+  oak, the glade and Bezzubka with Soňa (run A's) as the references; Runway's GPT Image 2.6 Flare, transparent, 2K. Originals
+  in `art/minigames/herb-search/` (committed as delivered, their C2PA provenance kept), made into
+  `public/assets/minigames/herb-search/` by `scripts/cropHerbSprites.mjs` (no arguments; ffmpeg's lanczos for the crops and
+  scales, pngjs for the rest; its `art/` guard copied from `cropDitchSprites.mjs`; `manifest()` for the node check). It
+  rebuilds every deployed file byte for byte (checked twice by the review panel on scratch copies, ffmpeg 8.1; not in a
+  test: it needs ffmpeg).
+- The trees (Sára: "generate at least a few different kinds of trees, so they are not all the same"): eleven pictures of six
+  kinds of the early-medieval Central European forest: two oaks, two beeches (smooth grey trunks), a big old linden (also the
+  start's old linden, `placeTrees`' `LINDEN`), two spruces (narrow cones), a Scots pine (a bare trunk, an umbrella crown),
+  two silver birches, a black alder; the oak as the style reference. Six of them have a round crown (the oaks, the beeches,
+  the linden, the alder: told apart by their trunks), the spruces, the pine and the birches their own silhouettes.
+  `TREE.kinds` in herbRules.js (tree1 … tree11 in that order, the script's `tree_<kind><n>.png` in the same order: the node
+  test ties the two); `placeTrees` draws each tree's kind from the seed, evenly (every forest shows all eleven, the node test
+  checks it). Each padded into the game's 110 × 150 cell at 2× texels, its trunk's foot (`footOf`: the middle of its lowest
+  rows, computed, not pinned) at the bottom centre, as large as the cell allows (the spruces and the pine 150 tall and
+  narrow, the round crowns 110 wide).
+- The glades: run A's and two more (fallen leaves, a mossy stone), and the start's with Soňa's small fire in a ring of
+  stones and the swamp's edge (reeds lying flat); each cropped to its alpha box, resampled to exactly 2:1 (512 × 256) and
+  faded over the outer 15 % of the ellipse. The herb: one of two (the larger star flowers read better at 44 game px), its
+  foot at the bottom centre, 160 px tall (drawn ~32 game px wide, under `HERB.w` 40). The floor: run A's C made seamless by
+  cross-fading its last 256 columns and rows over its first (a 2304 tile; its wrap step about a neighbouring column's, the
+  original's 2.7× that), 2048 × 2048 JPEG (1.4 MB).
+- The dragon: front frame 1 is run A's Soňa edit of the ditch's Bezzubka (one dragon in both games); the back frame 1 made
+  from it (the pick of two); frames 2–6 of each set are edits of its frame 1 (half up, up, level with the tips trailing, down,
+  half down), the fully raised and lowered ones re-rolled once as edits of the half ones (the first tries re-staged the dragon
+  bigger or elsewhere): not the ditch's fly 0 and fly 2 as the plan had it (those have no Soňa, and an edit of frame 1 needs no
+  touch-up). GPT Image's output filter blocked four of the edits (third-party likeness, refunded); each passed on a reworded
+  try (no Nano Banana fallback needed). Each edit is lined up on its frame 1 by a pinned scale and offset (a scratch search
+  with the node test's own error on the set's `fit` part: the front set's whole body, the back set's below the saddle), then
+  composited: inside the set's `region` (the riders, the head, the saddle) every frame takes frame 1's pixels, over the
+  edit's own only 3 strip px or more from frame 1's outline (a raised wing behind the riders shows; the edit's redrawn riders,
+  a few px off, don't), the region's edge feathered over ~2 px; so the faces don't boil at 10 fps. A colour rule (only the
+  edit's grey, wing-like pixels inside the region) was built for the first, re-staged frames and dropped once they were
+  re-rolled: the frames line up, and the node check's ghost test (no bright or saturated pixel of an edit where frame 1 is
+  transparent inside the region) guards a future re-roll. Both strips share one cell (the union of the twelve frames' boxes
+  + 4 px: 260 × 193 strip px), anchored at each set's pinned body centre, each set scaled so frame 1's level wingspan (its
+  pinned `tips`) is 240 strip px (120 game px drawn). The plan's other pins (the head top, the neck base) and per-frame
+  near-wing polygons were not needed: no wing passes in front of the region.
+- The stay box and the core box on the art (the plan's "re-measured once the art exists", found by the review panel): the
+  art's riders stand ~47 game px above the body (front frame 3's raised wing 53), past the placeholder's ±35, so a finger
+  held on their heads flew the dragon away. The script prints `stay`, every frame's extent of both sets in game px round
+  the body, the same both ways across ([−69, −53, 69, 40]), at `DRAWN` 0.5 game px per strip px, the scale the game draws
+  the strips at (`DRAGON_ART.scale`; the placeholder's width is the art's drawn wingspan, its stay box derived from its
+  width and height). With the art the hover box is that (a finger there hovers, rule 2; the sniff arrow starts outside it).
+  Rule 3 (a press on a glint, a wisp's glow or a moonlit glade snaps to it) is still judged by the placeholder's box, as
+  planned and balanced in run A: the art's box reaches over glints at Těžká's light edge (145 ground px; the second and
+  third reviews: a press there hovered), and a latched light wins over the hover anyway. The core box of the 0.55 fade
+  over a lit herb is ±30 across with the hover box's height (the riders and the body); the placeholder keeps its own
+  (±60 × ±35, ±30 × ±18). `DRAGON_ART` in herbRules.js holds the script's printed `cell`, `anchor`, `stay` and `scale`
+  (the node test checks the copy).
+- In the game (herbSearch.js): the two strips cut into 6 frames each, the front set facing down, the back up, mirrored for the
+  right-hand facings (the container, as before), tinted `DRAGON_TINT` 0xc4cce6 (the gate's mock-up's moonlight; Sára: "it looks
+  okay"); the flap on the round's clock at 10 fps flying and 6 hovering (`R.HOVER`, the facing's own threshold), a turn keeping
+  the cycle; the frames' textures destroyed with the round. Both strips or neither: one missing (or a strip of another size)
+  draws the vector placeholder. The tree placeholders take look `variant % 4`.
+Why: Sára's gate-1 answers (2026-12-21): floor C, the oak, the glade and Bezzubka with Soňa fine as references, Bezzubka kept as
+she is, more kinds of trees, the tint "looks okay"; the plan's art list otherwise.
+Consequences: the art's hover box (with the 48 px ellipse) covers more of the light than the placeholder's: Lehká 25.1 %
+(20.2), Normální 29.3 % (25.9), Těžká 33.5 % (30.0) (the second review's measure): a finger held on nothing lit there
+hovers instead of steering (a light under it still snaps). The box serves both sets: the back strip reaches only 42 game
+px above the body, so while she flies away a finger 42–53 px up hovers and a herb there fades her with nothing drawn
+over it (cosmetic). The other side of that rule, kept on purpose (the fourth
+review; the plan's "a press on the wing beside a wisp means stay" now holds inside the placeholder's 120 × 70 only): a press
+on the drawn riders' heads or the far wingtip outside it, on a wisp's glow within the snap radius (30 game px, ~49 on a
+568×270 phone), latches the wisp and dazes her, and on a glade's copy flies her there. The glow is drawn over the dragon,
+so the press was on it too; any box-shaped rule makes either that press or a press on a light-edge glint wrong. For Sára's
+play-test (issues.md). One box serves both sets: the front art ends 22 game px under the body (27 on the down-stroke),
+the box at 40 (the back set's tail), so with the front strip a lit herb's top 27–40 px under the body fades the dragon
+with nothing over it, and a finger there hovers (cosmetic). The placeholder linden is look 0 (`variant % 4` of `LINDEN` 4), not run A's big
+tree (seen only without the art). Runway credits for run B: 305 (34 tries, four blocked by the filter and refunded; run A 80; 385 in all, under the
+plan's 500 stop). The art is 4.6 MB to download at the round's start (issues.md P2), its originals 168 MB in git. The
+compositing makes the riders and the head the same pixels in every frame of a set; the wings, the body behind the saddle and
+the tail are each edit's own (they move a little between frames: a flapping body). The plan's gates (the side-by-side, the
+10 fps loop) were run without Sára, by the coordinator's instruction: the review page `C:\tmp\claude\trezalka-art\runB\review.html`
+(scratch, served by `node C:\tmp\claude\trezalka-art\runB\serve.mjs` on port 5397: Firefox taints a `file://` canvas) shows every
+picture, both flaps animated and the game at 1280×720 and 568×270; the plan's screenshot of a facing change for her is there
+(the game flying down-left and up-right). Eleven tree textures may break Pixi's batches on a GPU with 8 texture units (an
+atlas would keep them in one): with the phone frame rate, untried (issues.md). The four sounds still wait for Sára's picks.
+Checks: `tests/herbRules.test.mjs`'s art part (~25 s; `HERB_ART=0` skips it): every original on disk, the assets in git,
+the floor's size from its JPEG header, `seamless()` and `featherGlade()` on synthetic pictures, the trees in `TREE.kinds`'
+order, each tree's foot, fill and its own original's silhouette, the glades' rim, the herb's foot and width, the strips against `DRAGON_ART` and the
+manifest, every frame inside its cell and (mirrored) inside the hover box, its edges reached, frame 1's wingtips on the pins, each edit's fit on its original (the ditch's rule, its
+message naming the corrected pin), frame 1's pixels inside the region on every frame, no rider's ghost there, the seam's
+colour step within 1.5 × frame 1's own and no alpha gap; `tests/cropHerbSprites.test.mjs` (the `art/` guard; in `npm test`);
+`tests/browser/herb.test.mjs` ("art:" with a turn keeping the cycle; "art: the boxes": the art's core box fading the
+dragon and a herb under the wing not, on Těžká light-edge glints inside the art's hover box still snapping, a press on the riders' heads on a wisp's glow
+latching and dazing; "art missing:" with the placeholder's own hover box and a strip of another size; a finger on the
+riders' heads hovering, the arrow starting outside the art's hover box). Fail-before: `tests/mutate/herbRules.mutate.mjs` (`ART=1`: 11 on the tables, their copies and the two pixel functions it runs, the art folders
+linked into its copy; 2 more on the trees in its quick run), `tests/mutate/herbBrowser.mutate.mjs` (14 more), and by hand on a
+copy that ran a mutated script (the strips built without compositing; an edit 60 px off without the region's distance rule:
+each failed its check) or had both tables reordered (the beech and the linden swapped in TREES and TREE.kinds without a
+rebuild: "tree4.png looks like tree_beech2.png").

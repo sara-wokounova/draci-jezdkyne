@@ -1,11 +1,11 @@
-// Fail-before for tests/browser/herb.test.mjs's (and herbStory.test.mjs's) guards (D50, D51): a copy of the working
+// Fail-before for tests/browser/herb.test.mjs's (and herbStory.test.mjs's) guards (D50–D52): a copy of the working
 // tree, served by its own Vite; each mutation is applied to the copy, the check it is for (ONLY=<its name>) run against
 // that server, and the file restored. Every mutation must make its check fail; a control run of the same checks on the
 // unchanged copy must pass. The runner is tests/mutate/ditchBrowser.mutate.mjs's, copied (issues.md: one shared runner
 // once the ditch's revision has landed).
 //   node tests/mutate/herbBrowser.mutate.mjs [part of a mutation name]      (PORT: the copy's server, default 5391)
 // The copy lives in the system temp folder, or MUTATE_TMP (never inside the project; its node_modules is a link to the
-// project's), and is removed at the end. Needs the installed Chrome. Slow (each check opens Chrome): ~10 minutes.
+// project's), and is removed at the end. Needs the installed Chrome. Slow (each check opens Chrome): ~15 minutes.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
@@ -52,6 +52,21 @@ const MUTATIONS = [ // [the check it is for (part of its name), file, text, repl
   ["D45's Back rule after a win", 'src/engine/startVisualNovel.js', '    input.holdBackUntilQuiet();', '    void input;', STORY],
   ['keys: ↑ up the screen', GAME, 'KeyW: UP,', 'KeyW: [0, -1],'],
   ['keys: ← pressed during a daze', GAME, '    const dir = keyDirection([...this.keys]);', '    const dir = R.dazed(this.state) ? (this.keys.clear(), null) : keyDirection([...this.keys]);'],
+  // the art (D52)
+  ['art: every picture', GAME, '      this.dragonSprite.tint = DRAGON_TINT;\n', ''],
+  ['art: every picture', GAME, '(hovering ? R.DRAGON_ART.hoverFps : R.DRAGON_ART.fps)', 'R.DRAGON_ART.fps'],
+  ['art: every picture', GAME, "this.dragonFrames[this.facing.startsWith('up') ? 'up' : 'down']", 'this.dragonFrames.down'],
+  ['art: every picture', 'src/engine/minigames/herbRules.js', 'const variant = Math.floor(r() * TREE.variants);', 'const variant = Math.floor(r() * 4);'],
+  ['art missing', GAME, 'if (fits(front) && fits(back)) {', 'if (fits(front)) {'],
+  ['steering: a finger held on the dragon', GAME, 'this.stayBox = stay;', 'this.stayBox = DRAGON.stay;'],
+  ['art: the boxes', GAME, '!this.inStay(w, DRAGON.stay)) {', '!this.inStay(w)) {'],
+  ['art missing', GAME, 'const fits = (t) => t?.width === frames * cell[0] && t.height === cell[1];', 'const fits = (t) => Boolean(t);'],
+  ['art missing', GAME, '    this.stayBox = DRAGON.stay;', '    this.stayBox = R.DRAGON_ART.stay;'],
+  ['art: the boxes', GAME, 'this.coreBox = [DRAGON.core[0], stay[1], DRAGON.core[2], stay[3]];', 'this.coreBox = DRAGON.core;'],
+  ['art: the boxes', GAME, 'this.coreBox = [DRAGON.core[0], stay[1], DRAGON.core[2], stay[3]];', 'this.coreBox = stay;'],
+  ['art: the boxes', GAME, '      if (light) p.latch = { ...light, at: { x: p.x, y: p.y } };', "      if (light && (light.kind !== 'wisp' || !this.inStay(w))) p.latch = { ...light, at: { x: p.x, y: p.y } };"],
+  ['art: every picture', GAME, "this.flapTime += (t - (this.flapAt ?? t))", "if (this.lastSet !== this.facing.slice(0, 2)) { this.flapTime = 0; this.lastSet = this.facing.slice(0, 2); }\n    this.flapTime += (t - (this.flapAt ?? t))"],
+  ['Čenichej: Space sniffs once', GAME, 'this.stayBox = stay;', 'this.stayBox = [-60, -45, 60, 40];'],
 ];
 
 const PORT_URL = `http://localhost:${PORT}/`;

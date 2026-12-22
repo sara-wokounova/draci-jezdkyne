@@ -1,4 +1,4 @@
-import { AlphaFilter, Container, Graphics, GraphicsContext, Matrix, Sprite, Texture, TilingSprite } from 'pixi.js';
+import { AlphaFilter, Container, Graphics, GraphicsContext, Matrix, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { keepAudioAwake, playSound, resumeAudio, sound } from '../sfx.js';
 import { DEFAULTS as DRAGON_DEFAULTS, createDragonGraphic, soundEntry, tryLoadTexture } from './dragonAttack.js';
 import * as R from './herbRules.js';
@@ -26,7 +26,14 @@ const DAWN = 0x2a2840; // the sky before dawn: the overlay's tint in the round's
 const ROSE = 0xb06a80; // a lost round: the dawn breaks
 const BAND = 0.88; // the overlay between the light and the glade range
 const LOST_ALPHA = 0.15;
-const DRAGON = { w: 120, h: 70, core: { w: 60, h: 36 } }; // game px: the stay box (wingspan × height) and the body's core
+// The dragon in game px round its drawn body: the placeholder's width (the art's drawn wingspan) and height, its stay box
+// [x0, y0, x1, y1] (a finger on it makes her hover; rule 3's snaps are judged by this box with the art too) and its body's
+// core (the 0.55 fade over a lit herb). The art has its own hover box and core (dragonGraphic).
+const DRAGON = { w: R.DRAGON_ART.wingspan * R.DRAGON_ART.scale, h: 70, core: [-30, -18, 30, 18] };
+DRAGON.stay = [-DRAGON.w / 2, -DRAGON.h / 2, DRAGON.w / 2, DRAGON.h / 2];
+// The dragon's art is painted in daylight (the víly ditch's Bezzubka) and drawn above the night: a cool moonlight tint on
+// both strips (Sára on the gate-1 mock-up: "it looks okay"; 0xffffff would show her own light). The placeholder untinted.
+const DRAGON_TINT = 0xc4cce6;
 const WISP_UP = HERB.glintUp + 2; // a wisp's glow (near the glint's, so its height gives nothing away)
 const { SNAP } = R;
 const ARROW = { length: 70, gap: 10, far: 0x4a90ff, near: 0xff5a2a };
@@ -53,8 +60,7 @@ function keyDirection(codes) {
   return sx || sy ? { x: sx + sy, y: sy - sx } : null;
 }
 
-// The placeholders while art is missing (D7): drawn once, shared; one per tree variant (R.TREE.variants, the assets'
-// tree1–4: the node test checks those two agree).
+// The placeholders where a tree's picture is missing (D7): drawn once, shared; a variant takes look `variant % 4`.
 const TREE_LOOK = [
   (g) => g.rect(-5, -46, 10, 46).fill(0x3b2a1c).circle(0, -92, 46).fill(0x1e3a26).circle(-18, -78, 26).fill(0x23432b),
   (g) => g.rect(-5, -44, 10, 44).fill(0x3b2a1c).ellipse(0, -96, 50, 42).fill(0x1b3523).circle(16, -84, 24).fill(0x24452c),
@@ -252,16 +258,17 @@ export class HerbSearchMinigame {
   treeView(variant) {
     const texture = this.tex[`tree${variant + 1}`];
     if (!texture) {
-      // The placeholder drawn once into a texture per variant: ~650 sprites batch, ~650 vector Graphics didn't (a few
+      // The placeholder drawn once into a texture per look: ~650 sprites batch, ~650 vector Graphics didn't (a few
       // fps in software rendering).
+      const look = variant % TREE_LOOK.length;
       this.placeholderTrees ??= [];
-      if (!this.placeholderTrees[variant]) {
-        const g = new Graphics(TREE_LOOK[variant]);
+      if (!this.placeholderTrees[look]) {
+        const g = new Graphics(TREE_LOOK[look]);
         const b = g.getLocalBounds();
-        this.placeholderTrees[variant] = { texture: this.app.renderer.generateTexture({ target: g, resolution: 2 }), anchor: [-b.x / b.width, -b.y / b.height] };
+        this.placeholderTrees[look] = { texture: this.app.renderer.generateTexture({ target: g, resolution: 2 }), anchor: [-b.x / b.width, -b.y / b.height] };
         g.destroy();
       }
-      const { texture: t, anchor } = this.placeholderTrees[variant];
+      const { texture: t, anchor } = this.placeholderTrees[look];
       const view = new Sprite(t);
       view.anchor.set(...anchor); // the trunk's foot
       return view;
@@ -292,11 +299,45 @@ export class HerbSearchMinigame {
     return view;
   }
 
+  /** The dragon: its two strips' frames (both needed: one set for all four facings would turn its back on the camera),
+   *  tinted by the moonlight, in a container mirrored for the right-hand facings; else the vector placeholder. */
   dragonGraphic() {
-    const color = DRAGON_DEFAULTS.dragons[0].color; // Bezzubka (Róza and Soňa ride her)
     const view = new Container();
+    const { frames, cell, anchor, scale, stay } = R.DRAGON_ART;
+    const strip = (base) => Array.from({ length: frames }, (_, i) => new Texture({ source: base.source, frame: new Rectangle(i * cell[0], 0, cell[0], cell[1]) }));
+    const { dragonFront: front, dragonBack: back } = this.tex;
+    const fits = (t) => t?.width === frames * cell[0] && t.height === cell[1]; // a strip of another size: not this art
+    if (fits(front) && fits(back)) {
+      this.dragonFrames = { down: strip(front), up: strip(back) };
+      this.flapTime = 0;
+      this.dragonSprite = new Sprite(this.dragonFrames.down[0]);
+      this.dragonSprite.anchor.set(anchor[0] / cell[0], anchor[1] / cell[1]); // the body centre
+      this.dragonSprite.scale.set(scale);
+      this.dragonSprite.tint = DRAGON_TINT;
+      view.addChild(this.dragonSprite);
+      // The art's boxes: the hover box every frame's extent (the riders' heads stand ~47 game px above the body, front
+      // frame 3's raised wing 53; a press there on a wisp's glow or a glade outside the placeholder's box still snaps,
+      // rule 3, D52); the core as wide as the placeholder's (the riders and the body, no wings) and as tall as the art.
+      this.stayBox = stay;
+      this.coreBox = [DRAGON.core[0], stay[1], DRAGON.core[2], stay[3]];
+      return view;
+    }
+    this.stayBox = DRAGON.stay;
+    this.coreBox = DRAGON.core;
+    const color = DRAGON_DEFAULTS.dragons[0].color; // Bezzubka (Róza and Soňa ride her)
     view.addChild(createDragonGraphic(DRAGON.w, DRAGON.h, color, -1)); // its head down-left, as the art's front frames
     return view;
+  }
+
+  /** The flap on the round's clock (10 fps flying, 6 hovering; still in a pause), the set by the facing (a turn keeps
+   *  the frame index). */
+  flap(hovering) {
+    if (!this.dragonSprite) return;
+    const t = this.state.t;
+    this.flapTime += (t - (this.flapAt ?? t)) * (hovering ? R.DRAGON_ART.hoverFps : R.DRAGON_ART.fps);
+    this.flapAt = t;
+    const set = this.dragonFrames[this.facing.startsWith('up') ? 'up' : 'down'];
+    this.dragonSprite.texture = set[Math.floor(this.flapTime) % set.length];
   }
 
   // ------------------------------------------------------------------ the view ---
@@ -366,9 +407,10 @@ export class HerbSearchMinigame {
     this.pointer = p; // the newest pointer steers
     this.steered = true;
     const w = this.worldOf(p);
-    // Rule 3, only at the press and never inside the stay box (rules 1 and 2 first): a glint, a wisp's glow or a moonlit
-    // glade under the press snaps the target to it and latches it while the finger stays.
-    if (!this.litHerbAt(w) && !this.inStay(w)) {
+    // Rule 3, only at the press and never inside the placeholder's stay box (rules 1 and 2 first; the art's larger hover
+    // box would cover glints at Těžká's light edge, D52): a glint, a wisp's glow or a moonlit glade under the press snaps
+    // the target to it and latches it while the finger stays.
+    if (!this.litHerbAt(w) && !this.inStay(w, DRAGON.stay)) {
       const light = this.lightAt(w);
       if (light) p.latch = { ...light, at: { x: p.x, y: p.y } };
     }
@@ -440,10 +482,12 @@ export class HerbSearchMinigame {
     return best;
   }
 
-  /** Inside the dragon's box (120 × 70 round its drawn body) or with its ground point within STAY_RADIUS of the shadow. */
-  inStay(w) {
+  /** Inside a stay box round the dragon's drawn body (by default the hover box: the art's, else the placeholder's) or with
+   *  its ground point within STAY_RADIUS of the shadow. */
+  inStay(w, box = this.stayBox) {
     const b = this.body();
-    if (Math.abs(w.x - b.x) <= DRAGON.w / 2 && Math.abs(w.y - b.y) <= DRAGON.h / 2) return true;
+    const [x0, y0, x1, y1] = box;
+    if (w.x >= b.x + x0 && w.x <= b.x + x1 && w.y >= b.y + y0 && w.y <= b.y + y1) return true;
     return R.dist(groundOf(w.x, w.y), this.state.dragon) <= R.STAY_RADIUS;
   }
 
@@ -676,6 +720,7 @@ export class HerbSearchMinigame {
     const sv = ISO.toScreen(d.vx, d.vy); // the velocity on screen (the projection is linear)
     this.facing = R.facing(this.facing, sv.x, sv.y, R.dazed(state));
     this.dragonView.scale.x = this.facing.endsWith('Right') ? -1 : 1; // the art's own sets face left
+    this.flap(Math.hypot(sv.x, sv.y) < R.HOVER);
     this.dragonView.alpha = this.overHerb(body) ? 0.55 : 1;
     this.drawSparkles(body);
     this.drawEffects();
@@ -695,8 +740,8 @@ export class HerbSearchMinigame {
     return state.herbs.some((h) => {
       if (h.found || R.lightAlpha(cfg, R.dist(h, state.dragon)) <= 0) return false;
       const s = screenOf(h);
-      return s.x - HERB.w / 2 < body.x + DRAGON.core.w / 2 && s.x + HERB.w / 2 > body.x - DRAGON.core.w / 2
-        && s.y - HERB.h < body.y + DRAGON.core.h / 2 && s.y > body.y - DRAGON.core.h / 2;
+      const [x0, y0, x1, y1] = this.coreBox;
+      return s.x - HERB.w / 2 < body.x + x1 && s.x + HERB.w / 2 > body.x + x0 && s.y - HERB.h < body.y + y1 && s.y > body.y + y0;
     });
   }
 
@@ -783,7 +828,8 @@ export class HerbSearchMinigame {
 
   /** How far from the body the ray along u leaves the stay box and the stay ellipse (the shadow's ground circle). */
   stayExit(u) {
-    const box = Math.min(u.x ? DRAGON.w / 2 / Math.abs(u.x) : Infinity, u.y ? DRAGON.h / 2 / Math.abs(u.y) : Infinity);
+    const [x0, y0, x1, y1] = this.stayBox;
+    const box = Math.min(u.x ? (u.x > 0 ? x1 : x0) / u.x : Infinity, u.y ? (u.y > 0 ? y1 : y0) / u.y : Infinity);
     // The ellipse: centre ALTITUDE below the body, semi-axes STAY_RADIUS × STAY_RADIUS / 2; its far crossing.
     const a = R.STAY_RADIUS;
     const bb = R.STAY_RADIUS / 2;
@@ -847,6 +893,7 @@ export class HerbSearchMinigame {
     // root.destroy leaves textures and filters, and a throw there must not keep them.
     this.lightTexture?.destroy(true);
     for (const tree of this.placeholderTrees ?? []) tree?.texture.destroy(true);
+    for (const set of Object.values(this.dragonFrames ?? {})) for (const t of set) t.destroy(false); // the frames, not the strip
     this.nightFilter?.destroy();
     this.root.destroy({ children: true });
   }

@@ -30,15 +30,28 @@ Sára on gate 1's variant D (`vily_meadow_iso.png`): "it still does not look gre
 can make a better one". Kept for now; a new background must fit `LAYOUT` as D does (the layout guide in D47), since D49
 the 9×6 diamond (`diamondOf`).
 
-### P3 — The night search's art and sounds are still to make (D50, D51, 2026-12-21)
-Run A built the game, its play-test page (`…/playtest/?game=trezalka`) and its story wiring with placeholders: a flat
-floor, vector trees, glades and herb, the vector dragon (every `DEFAULTS.assets` path `null`). To do: run B, the plan's
-art list (`C:\tmp\claude\plans\trezalka.md`, Art: `scripts/cropHerbSprites.mjs` with its `art/` guard and its test, the
-floor tile, four trees padded into their 110 × 150 cells, four glades feathered to 2:1, the herb, the dragon's front and
-back 6-frame strips with Soňa composited on the ditch's Bezzubka, `DRAGON_TINT`, the strip, alignment and seam checks)
-after Sára's gate 1 (`C:\tmp\claude\trezalka-art\gate1.html`); then the four sounds (`sniff`, `found`, `daze`,
-`dawn`; all `null`, silent) from her picks, `scripts/build-herb-sfx.sh`, `tests/herbSfx.test.mjs`. With the art, the frame rate
-on a phone (~650 tree sprites, no culling): cull the trees outside the view only if it proves slow.
+### P3 — The night search's sounds are still to make (D50, D51, 2026-12-21)
+The art is done (D52, run B). To do: the four sounds (`sniff`, `found`, `daze`, `dawn`; all `null`, silent) from Sára's
+picks, `scripts/build-herb-sfx.sh`, `tests/herbSfx.test.mjs`.
+
+### P3 — The night search's broadleaf trees look alike; not tried on a phone (D52, 2026-12-21)
+Run B's picks are Claude's (the plan's gates were run without her, by the coordinator's instruction; the unused second back
+frame 1 and herb are on the review page, `C:\tmp\claude\trezalka-art\runB\review.html`). Sára saw them (2026-12-22): "trezalka
+is fine", but "regenerate a few trees, especially the leave look mostly the same, but real trees have different leaves":
+the round-crowned broadleaves to be re-rolled with leaves of their own kind. The frame rate on a phone (~650 tree sprites from 11 textures, no culling)
+is untried: cull the trees outside the view only if it proves slow; eleven tree textures can break Pixi's batches on a GPU
+with 8 texture units (an atlas of the eleven, ~880 × 900, would keep them in one). Six of the eleven trees share a round
+crown (told apart by their trunks: the oaks, the beeches, the linden, the alder), for Sára to judge. The art's hover box
+is larger than the placeholder's (D52): a press on the riders' heads or a far wingtip on a wisp's glow dazes her (rule 3
+judged by the placeholder's box, so light-edge glints on Těžká snap): to watch in her play-test. The kinds are mixed
+evenly (no groves of one kind); the floor's seamless cross-fade doubles the leaves faintly in its 256 px band (under the
+night, hardly seen).
+
+### P3 — Three copies of the sprite scripts' art/ guard (found by review D52, 2026-12-21)
+`refuseInsideArt` is copied in scripts/cropBadgerSprites.mjs, cropDitchSprites.mjs and cropHerbSprites.mjs (the run-guard
+in the last two), and tests/cropHerbSprites.test.mjs is cropDitchSprites.test.mjs with other names. The plan's reason
+for copying (the badger script runs at its top level) doesn't hold for the ditch's and the herb's, which can be imported.
+Fix before a fourth game copies it again: one module in scripts/ with the guard, its fake-repo test taking each script.
 
 ### P3 — After the night search a paused ← goes Back from its result into a2_noc (D51, 2026-12-21)
 D45's Back rule ends at the first quiet press, and ← is this game's main steering key. A keyboard child who wins, reads
@@ -144,8 +157,8 @@ resumed battle (D26) buffers at its position first (a range request): in Chrome 
 Rest of the fix: preload the sheets (and start the battle music's download) from the scenes before `beaver_battle`.
 The badger rescue (D42) is lighter: its 15 sprites ~1.7 MB (with D43's 7 frames), the dragons' fly strips, and `zachrana.mp3` (3.5 MB,
 streamed); its background is the scene's own (preloaded with the scene, D45), its art and sounds load at the round's start.
-The night search (D50) loads nothing yet (placeholders); its run B art (~3.5 MB planned: the floor, four trees, four
-glades, the herb, two dragon strips) will load at the round's start, the HUD over a dark field meanwhile.
+The night search's art (D52: 4.6 MB; the floor 1.4 MB, eleven trees, four glades, the herb, two dragon strips) loads at
+the round's start, the HUD over a dark field meanwhile.
 
 ### P2 — Minigame art missing → 404s (verified 2026-10-17; partly fixed 2026-10-28, 2026-10-30 and 2026-10-31 in `57d6432`, verified live)
 DEFAULTS in `dragonAttack.js` pointed to `background.png`, `dragon_{roza,emma,anna}.png`,

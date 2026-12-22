@@ -57,6 +57,19 @@ const FIXED = {
   quietMax: 15, //    the dawn never lands on the lose screen's choices), at most this long after the dawn
 };
 
+const ART = 'assets/minigames/herb-search/';
+// The trees' pictures, tree1 … tree11 (scripts/cropHerbSprites.mjs's TREES, tree_<kind><n>.png in this order: the node
+// test ties the two): the early-medieval Central European forest's species, each its own silhouette (Sára: "not all the
+// same"), mixed by the seed (placeTrees).
+const TREE_KINDS = ['oak', 'oak', 'beech', 'beech', 'linden', 'spruce', 'spruce', 'pine', 'birch', 'birch', 'alder'];
+/** The dragon's two strips (dragonFront flying towards the camera, dragonBack away; both facing left, mirrored for the
+ *  right-hand facings): `frames` each of `cell` strip px, the body centre at `anchor` in a cell, frame 1's level wingspan
+ *  `wingspan` strip px, drawn at `scale` game px per strip px (120 game px), `stay` the art's hover box round the body in
+ *  game px [x0, y0, x1, y1] (every frame of both sets: a finger there makes her hover); they flap at `fps` flying and
+ *  `hoverFps` hovering. `cell`, `anchor`, `stay` and `scale` are what scripts/cropHerbSprites.mjs prints, `wingspan` its
+ *  WINGSPAN (tests/herbRules.test.mjs checks them). */
+export const DRAGON_ART = { frames: 6, cell: [260, 193], anchor: [119, 109], stay: [-69, -53, 69, 40], scale: 0.5, wingspan: 240, fps: 10, hoverFps: 6 };
+
 export const DEFAULTS = {
   // The levels (per level, or one number for every level in a story config).
   time: { easy: 64, normal: 45, hard: 37 }, // s till dawn
@@ -75,10 +88,14 @@ export const DEFAULTS = {
   wispHit: 40, // the shadow this near a wisp: dazed
   seed: null, // a whole number plays that forest (the checks); else a new one every round
   sizes: { clearing: 2.4 }, // a glade's drawn width in its radii
-  // The art (null: a placeholder; step 1's run B makes it, D50).
+  // The art (scripts/cropHerbSprites.mjs, D52; null in a config: that picture's placeholder): the floor, the trees in
+  // TREE.kinds' order, the glades, the herb and the dragon's two strips (DRAGON_ART).
   assets: {
-    floor: null, tree1: null, tree2: null, tree3: null, tree4: null,
-    clearing1: null, clearing2: null, clearing3: null, clearingStart: null, herb: null,
+    floor: `${ART}floor.jpg`,
+    ...Object.fromEntries(TREE_KINDS.map((_, i) => [`tree${i + 1}`, `${ART}tree${i + 1}.png`])),
+    clearing1: `${ART}clearing1.png`, clearing2: `${ART}clearing2.png`, clearing3: `${ART}clearing3.png`,
+    clearingStart: `${ART}clearing_start.png`, herb: `${ART}herb.png`,
+    dragonFront: `${ART}dragon_front.png`, dragonBack: `${ART}dragon_back.png`,
   },
   sounds: { sniff: null, found: null, daze: null, dawn: null },
 };
@@ -151,7 +168,7 @@ export function normalize(config = {}, difficulty = 'normal') {
     wispHit: pick('wispHit', R.wispHit, d.wispHit),
     seed: Number.isInteger(seed) ? seed >>> 0 : null,
     sizes: { clearing: Number.isFinite(clearingSize) && clearingSize > 0 ? Math.min(clearingSize, 4 * d.sizes.clearing) : d.sizes.clearing },
-    assets: strings(d.assets, own(c, 'assets'), (v) => typeof v === 'string'),
+    assets: strings(d.assets, own(c, 'assets'), (v) => typeof v === 'string' || v === null), // null: the placeholder
     sounds: strings(d.sounds, own(c, 'sounds'), () => true),
   };
 }
@@ -294,7 +311,8 @@ export function fallback(cfg, seed = 0) {
 // A tree's sprite box in game px (its trunk's foot at the bottom centre) and the herb-sized box kept free at every
 // clearing's centre (the herb with 10 game px a side, its height and its glint's star above it, 8 below its foot; the
 // same at every clearing, so the gaps don't tell where the herbs are).
-export const TREE = { w: 110, h: 150, spacing: 85, jitter: 30, variants: 4 };
+export const TREE = { w: 110, h: 150, spacing: 85, jitter: 30, kinds: TREE_KINDS, variants: TREE_KINDS.length };
+const LINDEN = TREE_KINDS.indexOf('linden');
 const PROTECTED = { halfW: HERB.w / 2 + 10, up: HERB.h + 11, down: 8 };
 /** A clearing's protected screen box (game px, before the camera). */
 export function protectedBox(c) {
@@ -326,7 +344,7 @@ export function placeTrees(forest, seed) {
     }
   }
   const s = forest.clearings[0];
-  trees.push({ x: s.x - s.r * Math.SQRT1_2, y: s.y - s.r * Math.SQRT1_2, variant: 2, linden: true }); // behind the glade
+  trees.push({ x: s.x - s.r * Math.SQRT1_2, y: s.y - s.r * Math.SQRT1_2, variant: LINDEN, linden: true }); // behind the glade
   return trees;
 }
 
@@ -572,7 +590,7 @@ export const hudView = (state) => ({ score: `${state.found} z ${state.herbs.leng
 
 const FACING_CENTRES = { downRight: Math.PI / 4, downLeft: (3 * Math.PI) / 4, upLeft: (-3 * Math.PI) / 4, upRight: -Math.PI / 4 };
 const HYSTERESIS = (15 * Math.PI) / 180;
-const HOVER = 20; // game px/s on screen
+export const HOVER = 20; // game px/s on screen: under this the dragon hovers (keeps its facing, flaps slower)
 /** The dragon's facing from its screen velocity (game px/s): one of downLeft (front, the art's own), downRight, upLeft
  *  (back), upRight. Kept while hovering or dazed, and until the velocity's angle is 15° or more outside its quadrant;
  *  on an edge (a single arrow flies exactly on one) the new facing keeps the old one's other half. */

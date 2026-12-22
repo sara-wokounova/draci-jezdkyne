@@ -3,10 +3,15 @@
 // 11-year-old, an adult, a careless child, a masher, and the optimal player who knows every place) play 150 seeded
 // forests per level through step(), each seeing what the screen shows (glints by their alpha, the moonlit glades by
 // their fade, the searched glades unmarked).
+// Then the art (D52): the deployed pictures against scripts/cropHerbSprites.mjs's tables and the originals in art/.
 //   node tests/herbRules.test.mjs [repoOrCopy]      HERB_BANDS=0 skips the balance bands (the mutation runner's
-//   quick runs), FORESTS=500 for the full measurement by hand, HERB_EXTRA=1 prints the unbanded figures for Sára
+//   quick runs), FORESTS=500 for the full measurement by hand, HERB_EXTRA=1 prints the unbanded figures for Sára,
+//   HERB_ART=0 skips the art (~25 s), NO_GIT=1 the git check of the assets
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { PNG } from 'pngjs';
 
 const root = (process.argv[2] ?? fileURLToPath(new URL('..', import.meta.url))).replaceAll('\\', '/').replace(/\/$/, '');
 const H = await import(pathToFileURL(`${root}/src/engine/minigames/herbRules.js`).href);
@@ -40,13 +45,18 @@ const run = (s, seconds, input = {}) => { for (let i = 0; i < Math.round(seconds
 // --------------------------------------------------------------- normalize ---
 
 // The whole output for each level, so a slip in any tuned number (or a fixed constant) fails at once.
+const ART = 'assets/minigames/herb-search/';
 const SNAPSHOT_COMMON = {
   world: { width: 3200, height: 1800 }, clearings: 16, clearingGap: 380, clearingRadius: [70, 110], startRadius: 90, edgeMargin: 160,
   herbFromStart: 700, herbApart: 700, tourWindow: [3000, 3600], onWay: 220, wispFromStart: 450, relocateFromHerb: 500,
   wispDrift: 45, wispDriftSpeed: 0.9, dazeRadius: 45, dazeTurns: 1.2, dragonMargin: 70, winHold: 1.2, dawnHold: 1.8, quietEnd: 1.5, quietMax: 15,
   gladeRange: 400, sniffShow: 1, immune: 1, speed: 260, accel: 1100, arrive: 70, pickRadius: 48, wispHit: 40,
   seed: null, sizes: { clearing: 2.4 },
-  assets: { floor: null, tree1: null, tree2: null, tree3: null, tree4: null, clearing1: null, clearing2: null, clearing3: null, clearingStart: null, herb: null },
+  assets: {
+    floor: `${ART}floor.jpg`, ...Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`tree${i + 1}`, `${ART}tree${i + 1}.png`])),
+    clearing1: `${ART}clearing1.png`, clearing2: `${ART}clearing2.png`, clearing3: `${ART}clearing3.png`, clearingStart: `${ART}clearing_start.png`,
+    herb: `${ART}herb.png`, dragonFront: `${ART}dragon_front.png`, dragonBack: `${ART}dragon_back.png`,
+  },
   sounds: { sniff: null, found: null, daze: null, dawn: null },
 };
 const SNAPSHOT = {
@@ -71,9 +81,9 @@ t('normalize: ranges clamped; per-level tables and one number for every level; t
   const table = H.normalize({ time: { hard: 90 }, wisps: { hard: 2 } }, 'normal');
   assert.deepEqual([table.time, table.wisps], [45, 6]);
   assert.deepEqual([H.normalize({ time: { hard: 90 } }, 'hard').time], [90]);
-  const typo = H.normalize({ time: '60', wisps: 2.5, speed: 'fast', lightRadius: null, sniff: 'x', sizes: { clearing: -1 }, assets: { floor: 7, herb: 'h.png' }, labels: 5 });
+  const typo = H.normalize({ time: '60', wisps: 2.5, speed: 'fast', lightRadius: null, sniff: 'x', sizes: { clearing: -1 }, assets: { floor: 7, herb: 'h.png', tree1: null }, labels: 5 });
   assert.deepEqual([typo.time, typo.wisps, typo.speed, typo.lightRadius, typo.sniffShow, typo.sizes.clearing], [45, 6, 260, 165, 1, 2.4]);
-  assert.deepEqual([typo.assets.floor, typo.assets.herb], [null, 'h.png']);
+  assert.deepEqual([typo.assets.floor, typo.assets.herb, typo.assets.tree1], [`${ART}floor.jpg`, 'h.png', null], 'a typo the default, null a placeholder');
   assert.equal(H.normalize({ sizes: { clearing: 50 } }).sizes.clearing, 9.6);
 });
 t('normalize: the floors: accel ≥ 3 × speed, glint ≥ light, glade ≥ light + 80 (≤ 400), time ≥ the winnable floor', () => {
@@ -498,7 +508,7 @@ t('advance: uneven frames never step over STEP, the time adds up; one advance(1/
 
 // ------------------------------------------------------------------- trees ---
 
-t('placeTrees: never on a clearing, never in front of a clearing\'s protected box (the box rule and sampled points); 560–700 a forest; the same seed → the same trees; the linden at the start\'s back rim', () => {
+t('placeTrees: never on a clearing, never in front of a clearing\'s protected box (the box rule and sampled points); 560–700 a forest; every kind of tree in every forest; the same seed → the same trees; the linden at the start\'s back rim', () => {
   for (const level of H.LEVELS) {
     for (const f of FOREST_CACHE[level].list.slice(0, 100)) {
       const trees = H.placeTrees(f, f.seed);
@@ -515,10 +525,13 @@ t('placeTrees: never on a clearing, never in front of a clearing\'s protected bo
             assert.ok(!(px > b.x0 && px < b.x1 && py > b.y0 && py < b.y1), `${level} seed ${f.seed}: a tree in front of clearing ${f.clearings.indexOf(c)}`);
           }
         }
-        assert.ok(Number.isInteger(tr.variant) && tr.variant >= 0 && tr.variant < 4);
+        assert.ok(Number.isInteger(tr.variant) && tr.variant >= 0 && tr.variant < H.TREE.variants);
       }
+      const used = new Set(grid.map((tr) => tr.variant));
+      assert.equal(used.size, H.TREE.variants, `${level} seed ${f.seed}: a mix of every tree (${used.size} of ${H.TREE.variants})`);
       const linden = trees.filter((tr) => tr.linden);
       assert.equal(linden.length, 1);
+      assert.equal(H.TREE.kinds[linden[0].variant], 'linden', 'the old linden is a linden');
       assert.ok(linden[0].x + linden[0].y < f.start.x + f.start.y, 'behind the start');
     }
   }
@@ -551,9 +564,7 @@ t('facing: each single arrow from each facing, the 15° band on both sides of ev
   assert.equal(H.facing('upLeft', 260, 0, true), 'upLeft', 'dazed');
 });
 
-t('EVENT_SOUNDS: each a key of DEFAULTS.sounds; a tree picture per variant; the herb\'s protected box covers its drawn picture and glint (10 px a side)', () => {
-  const trees = Object.keys(H.DEFAULTS.assets).filter((k) => /^tree\d+$/.test(k));
-  assert.deepEqual(trees, Array.from({ length: H.TREE.variants }, (_, i) => `tree${i + 1}`), 'one tree picture per variant');
+t('EVENT_SOUNDS: each a key of DEFAULTS.sounds; the herb\'s protected box covers its drawn picture and glint (10 px a side)', () => {
   const box = H.protectedBox({ x: 1000, y: 500 });
   const s = H.ISO.toScreen(1000, 500);
   assert.ok(box.x0 <= s.x - H.HERB.w / 2 - 10 && box.x1 >= s.x + H.HERB.w / 2 + 10, 'across');
@@ -801,6 +812,281 @@ t('winnable for every config: the optimal player at the ranges\' 32 corners (arr
     }
   }
   assert.ok(worst <= 0.85, `worst ${worst.toFixed(3)} of time`);
+});
+
+// --------------------------------------------------------------------- art ---
+
+// The deployed pictures (D52) against scripts/cropHerbSprites.mjs's tables (its manifest(): the same numbers from the
+// tables and the originals, no files written) and the originals in art/minigames/herb-search/. ~25 s (they decode the
+// originals); HERB_ART=0 skips them (the mutation runner's rules mutations).
+if (process.env.HERB_ART === '0') process.exit(failures ? 1 : 0);
+const C = await import(pathToFileURL(`${root}/scripts/cropHerbSprites.mjs`).href);
+const ORIGINALS = `${root}/art/minigames/herb-search`;
+const originals = [C.FLOOR.src, ...C.TREES, ...C.GLADES.map(([src]) => src), C.HERB.src, ...Object.values(C.DRAGON).flatMap((set) => set.frames.map(([src]) => src))];
+const lost = originals.filter((n) => !fs.existsSync(`${ORIGINALS}/${n}`));
+t('art: every original the script names is in art/minigames/herb-search/', () => assert.deepEqual(lost, [], 'restore them from git, or fix scripts/cropHerbSprites.mjs\'s tables'));
+if (lost.length) process.exit(1);
+const M = C.manifest(ORIGINALS);
+const deployed = (name) => PNG.sync.read(fs.readFileSync(`${root}/public/${ART}${name}`));
+const original = (name) => PNG.sync.read(fs.readFileSync(`${ORIGINALS}/${name}`));
+/** The box of a part's pixels with alpha above `min`: [x0, y0, x1, y1], or null. */
+function opaqueBox(png, [rx0, ry0, rx1, ry1] = [0, 0, png.width - 1, png.height - 1], min = 8) {
+  let box = null;
+  for (let y = ry0; y <= ry1; y += 1) {
+    for (let x = rx0; x <= rx1; x += 1) {
+      if (png.data[(y * png.width + x) * 4 + 3] <= min) continue;
+      if (!box) box = [x, y, x, y];
+      else box = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)];
+    }
+  }
+  return box;
+}
+/** A JPEG's size from its frame header (SOF), no decoder. */
+function jpegSize(buf) {
+  for (let i = 2; i + 9 < buf.length;) {
+    const marker = buf[i + 1];
+    if (buf[i] !== 0xff) throw new Error('not a JPEG marker');
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return [buf.readUInt16BE(i + 7), buf.readUInt16BE(i + 5)];
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  throw new Error('no SOF');
+}
+
+t('art: DEFAULTS.assets name exactly the script\'s pictures; they and their originals on disk and in git', () => {
+  const names = Object.keys(M).map((n) => `${ART}${n}`).sort();
+  assert.deepEqual(Object.values(H.DEFAULTS.assets).sort(), names);
+  const files = names.map((n) => `public/${n}`);
+  for (const f of files) assert.ok(fs.existsSync(`${root}/${f}`), `missing: ${f} (node scripts/cropHerbSprites.mjs)`);
+  const all = [...files, ...originals.map((n) => `art/minigames/herb-search/${n}`)];
+  if (process.env.NO_GIT === '1') return;
+  const tracked = execFileSync('git', ['-C', root, 'ls-files', ...all], { encoding: 'utf8' }).split('\n').filter(Boolean);
+  for (const f of all) assert.ok(tracked.includes(f), `not in git: ${f}`);
+});
+t('art: the floor a 2048 × 2048 JPEG (its SOF header); seamless() on a synthetic picture wraps without a seam, featherGlade() fades the 2:1 ellipse\'s rim; footOf() on a synthetic tree', () => {
+  assert.deepEqual(jpegSize(fs.readFileSync(`${root}/public/${ART}floor.jpg`)), [C.FLOOR.size, C.FLOOR.size]);
+  const W = 40, band = 8;
+  const pic = new PNG({ width: W, height: W });
+  for (let i = 0; i < W * W * 4; i += 1) pic.data[i] = i % 4 === 3 ? 255 : (i * 37) % 251;
+  const out = C.seamless(pic, band);
+  const T = W - band;
+  assert.deepEqual([out.width, out.height], [T, T]);
+  const px = (p, x, y) => [...p.data.subarray((y * p.width + x) * 4, (y * p.width + x) * 4 + 4)];
+  for (let y = band; y < T; y += 1) {
+    assert.deepEqual(px(out, 0, y), px(pic, T, y), 'the first column continues the last one across the wrap');
+    assert.deepEqual(px(out, T - 1, y), px(pic, T - 1, y));
+    assert.deepEqual(px(out, y, 0), px(pic, y, T), 'the first row continues the last one');
+  }
+  const glade = new PNG({ width: 64, height: 32 });
+  glade.data.fill(255);
+  C.featherGlade(glade);
+  const r = (x, y) => Math.hypot((x + 0.5 - 32) / 32, (y + 0.5 - 16) / 16); // a pixel centre's radius on the 2:1 ellipse
+  for (let y = 0; y < 32; y += 1) {
+    for (let x = 0; x < 64; x += 1) {
+      const a = px(glade, x, y)[3];
+      if (r(x, y) >= 1) assert.equal(a, 0, `at and beyond the rim: ${x}, ${y}`);
+      if (r(x, y) <= 1 - C.GLADE_FEATHER) assert.equal(a, 255, `inside the feather: ${x}, ${y}`);
+    }
+  }
+  assert.ok(px(glade, 60, 16)[3] > 0 && px(glade, 60, 16)[3] < 255, 'faded near the rim');
+  // footOf: the middle of the opaque pixels in the lowest rows; a picture with none there refused (its foot unknown).
+  const tree = new PNG({ width: 20, height: 40 });
+  for (let y = 0; y < 40; y += 1) for (let x = 0; x < 20; x += 1) if (y < 30 || (x >= 12 && x <= 15)) tree.data[(y * 20 + x) * 4 + 3] = 255;
+  assert.deepEqual(C.footOf(tree), [14, 39], 'the trunk\'s middle on the bottom row');
+  for (let i = 3; i < tree.data.length; i += 4) if (tree.data[i] === 255 && i >= 30 * 20 * 4) tree.data[i] = 60;
+  assert.throws(() => C.footOf(tree), /no opaque trunk/, 'faint lowest rows: refused');
+});
+// A picture's coarse silhouette: the mean alpha of an 8 × 8 grid over its opaque box.
+function silhouette(png) {
+  const [x0, y0, x1, y1] = opaqueBox(png);
+  const out = [];
+  for (let gy = 0; gy < 8; gy += 1) {
+    for (let gx = 0; gx < 8; gx += 1) {
+      const ax = x0 + Math.floor(((x1 - x0 + 1) * gx) / 8); const bx = x0 + Math.floor(((x1 - x0 + 1) * (gx + 1)) / 8);
+      const ay = y0 + Math.floor(((y1 - y0 + 1) * gy) / 8); const by = y0 + Math.floor(((y1 - y0 + 1) * (gy + 1)) / 8);
+      let sum = 0;
+      for (let y = ay; y < by; y += 1) for (let x = ax; x < bx; x += 1) sum += png.data[(y * png.width + x) * 4 + 3];
+      out.push(sum / 255 / Math.max(1, (bx - ax) * (by - ay)));
+    }
+  }
+  return out;
+}
+const apart = (a, b) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
+t('art: the trees the script\'s TREES in TREE.kinds\' order (tree_<kind><n>.png), each twice the game\'s cell, its trunk\'s foot at the bottom centre, as large as the cell allows, its own original\'s silhouette', () => {
+  assert.deepEqual(C.TREES.map((src) => src.match(/^tree_([a-z]+)\d*\.png$/)?.[1]), H.TREE.kinds, 'the trees\' pictures and herbRules.js\'s TREE.kinds');
+  assert.deepEqual(C.TREE_CELL, [2 * H.TREE.w, 2 * H.TREE.h]);
+  C.TREES.forEach((src, i) => {
+    const name = `tree${i + 1}.png`;
+    const p = deployed(name);
+    assert.deepEqual([p.width, p.height], C.TREE_CELL, name);
+    const [x0, y0, x1] = opaqueBox(p);
+    const [fx, fy] = C.footOf(p);
+    assert.ok(fy >= p.height - 2 && Math.abs(fx - p.width / 2) <= 3, `${name} (${src}): its foot at ${fx}, ${fy}, not the bottom centre`);
+    assert.ok(x0 <= 2 || x1 >= p.width - 3 || y0 <= 2, `${name}: smaller than its cell allows`);
+  });
+  // A stale file after a reorder of the tables: each deployed tree nearest its own original's silhouette.
+  const silhouettes = C.TREES.map((src) => silhouette(original(src)));
+  C.TREES.forEach((src, i) => {
+    const mine = silhouette(deployed(`tree${i + 1}.png`));
+    const d = silhouettes.map((o) => apart(mine, o));
+    const nearest = d.indexOf(Math.min(...d));
+    assert.equal(nearest, i, `tree${i + 1}.png looks like ${C.TREES[nearest]}, not ${src}: run node scripts/cropHerbSprites.mjs`);
+  });
+});
+t('art: the glades 512 × 256 (2:1), transparent at and beyond the ellipse\'s rim, opaque in the middle; the herb HERB.height tall, its foot at the bottom centre, drawn no wider than HERB.w', () => {
+  for (const [, name] of C.GLADES) {
+    const p = deployed(name);
+    assert.deepEqual([p.width, p.height], C.GLADE_SIZE, name);
+    const a = (x, y) => p.data[(y * p.width + x) * 4 + 3];
+    for (let y = 0; y < p.height; y += 1) {
+      for (let x = 0; x < p.width; x += 1) {
+        const r = Math.hypot((x + 0.5 - p.width / 2) / (p.width / 2), (y + 0.5 - p.height / 2) / (p.height / 2));
+        if (r >= 1) assert.equal(a(x, y), 0, `${name}: not transparent at and beyond the rim (${x}, ${y})`);
+      }
+    }
+    assert.ok(a(p.width / 2, p.height / 2) > 200, `${name}: the middle`);
+  }
+  const herb = deployed('herb.png');
+  assert.equal(herb.height, C.HERB.height);
+  const [fx, fy] = C.footOf(herb);
+  assert.ok(fy >= herb.height - 2 && Math.abs(fx - herb.width / 2) <= 3, `herb.png: its foot at ${fx}, ${fy}`);
+  assert.ok((herb.width * H.HERB.h) / herb.height <= H.HERB.w, 'the herb drawn wider than HERB.w (its protected box and the dragon\'s fade assume it)');
+});
+t('art: the dragon\'s strips: DRAGON_ART the script\'s (cell, anchor, stay box, wingspan, frames); ≤ 4096 px wide; every frame ≥ 1 px inside its cell; frame 1\'s wingtips on the pins (both sets one wingspan)', () => {
+  for (const name of ['dragon_front.png', 'dragon_back.png']) {
+    const m = M[name];
+    assert.deepEqual(m.cell, H.DRAGON_ART.cell, `${name}: copy the script's cell into herbRules.js's DRAGON_ART`);
+    assert.deepEqual(m.anchor, H.DRAGON_ART.anchor, `${name}: copy the script's anchor into DRAGON_ART`);
+    assert.deepEqual(m.stay, H.DRAGON_ART.stay, `${name}: copy the script's stay box into DRAGON_ART`);
+    assert.equal(m.frames.length, H.DRAGON_ART.frames);
+    assert.equal(C.WINGSPAN, H.DRAGON_ART.wingspan);
+    assert.equal(C.DRAWN, H.DRAGON_ART.scale, 'the strips drawn at the scale the script measures the hover box in (DRAGON_ART.scale)');
+    const p = deployed(name);
+    const [cw, ch] = m.cell;
+    assert.deepEqual([p.width, p.height], [cw * H.DRAGON_ART.frames, ch], name);
+    assert.ok(p.width <= 4096, 'over a phone\'s texture limit');
+    for (let k = 0; k < H.DRAGON_ART.frames; k += 1) {
+      const [x0, y0, x1, y1] = opaqueBox(p, [k * cw, 0, k * cw + cw - 1, ch - 1]);
+      assert.ok(x0 >= k * cw + 1 && y0 >= 1 && x1 <= k * cw + cw - 2 && y1 <= ch - 2, `${name} frame ${k + 1} touches its cell's edge`);
+    }
+    const [l, , r] = opaqueBox(p, [0, 0, cw - 1, ch - 1]); // a thin tip's alpha falls in the 10× downscale
+    assert.ok(Math.abs(l - m.tips[0][0]) <= 3 && Math.abs(r - m.tips[1][0]) <= 3, `${name}: frame 1's wingtips at ${l}, ${r}, not on the pins (${m.tips[0][0].toFixed(1)}, ${m.tips[1][0].toFixed(1)})`);
+    assert.ok(Math.abs(m.tips[1][0] - m.tips[0][0] - C.WINGSPAN) < 1e-6);
+  }
+});
+t('art: the hover box (DRAGON_ART.stay) holds every frame of both strips (mirrored for the right-hand facings), each of its edges reached within 1.5 game px', () => {
+  const { cell: [cw, ch], anchor: [ax, ay], scale, stay } = H.DRAGON_ART;
+  const ext = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const name of ['dragon_front.png', 'dragon_back.png']) {
+    const p = deployed(name);
+    for (let k = 0; k < H.DRAGON_ART.frames; k += 1) {
+      const [x0, y0, x1, y1] = opaqueBox(p, [k * cw, 0, k * cw + cw - 1, ch - 1]);
+      const box = [(x0 - k * cw - ax) * scale, (y0 - ay) * scale, (x1 + 1 - k * cw - ax) * scale, (y1 + 1 - ay) * scale];
+      const half = Math.max(-box[0], box[2]);
+      const at = `${name} frame ${k + 1} [${[-half, box[1], half, box[3]].map((v) => v.toFixed(1))}]`;
+      assert.ok(-half >= stay[0] && box[1] >= stay[1] && half <= stay[2] && box[3] <= stay[3], `${at} outside the hover box [${stay}]: run node scripts/cropHerbSprites.mjs, copy its stay`);
+      ext[0] = Math.min(ext[0], -half); ext[1] = Math.min(ext[1], box[1]); ext[2] = Math.max(ext[2], half); ext[3] = Math.max(ext[3], box[3]);
+    }
+  }
+  ext.forEach((v, i) => assert.ok(Math.abs(v - stay[i]) <= 1.5, `the hover box's edge ${i} at ${stay[i]}, the art's at ${v.toFixed(1)}`));
+});
+// Each edit lined up on its frame 1 in the originals, before compositing (after it, the set's `region` is frame 1's own pixels,
+// so a check on the strip would pass by construction): on the set's `fit` part, the body round the seam.
+const fitError = (A, B, part, s, dx, dy, step = 6) => {
+  let sum = 0, n = 0;
+  for (let y = part[1]; y <= part[3]; y += step) {
+    for (let x = part[0]; x <= part[2]; x += step) {
+      const i = (y * A.width + x) * 4;
+      if (A.data[i + 3] < 200) continue;
+      const bx = Math.round((x - dx) / s), by = Math.round((y - dy) / s);
+      const j = (by * B.width + bx) * 4;
+      if (bx < 0 || by < 0 || bx >= B.width || by >= B.height || B.data[j + 3] < 128) { sum += 765; n += 1; continue; }
+      sum += Math.abs(A.data[i] - B.data[j]) + Math.abs(A.data[i + 1] - B.data[j + 1]) + Math.abs(A.data[i + 2] - B.data[j + 2]);
+      n += 1;
+    }
+  }
+  return sum / n;
+};
+t('art: each dragon edit lined up on its frame 1 (no scale 1 % off fits better; the pinned offset within 1 px of the best; on its set\'s `fit` part)', () => {
+  for (const set of Object.values(C.DRAGON)) {
+    const A = original(set.frames[0][0]);
+    for (const [src, s, dx, dy] of set.frames.slice(1)) {
+      const B = original(src);
+      const pinned = fitError(A, B, set.fit, s, dx, dy);
+      for (const f2 of [0.99, 1.01]) {
+        for (let ox = -12; ox <= 12; ox += 2) {
+          for (let oy = -12; oy <= 12; oy += 2) {
+            assert.ok(fitError(A, B, set.fit, s * f2, dx + ox, dy + oy) >= pinned, `${src}: [${(s * f2).toFixed(4)}, ${dx + ox}, ${dy + oy}] fits better than its pinned [${s}, ${dx}, ${dy}]: re-pin its fit in scripts/cropHerbSprites.mjs (a scratch search from there)`);
+          }
+        }
+      }
+      let best = { c: Infinity };
+      for (let ox = -2; ox <= 2; ox += 1) {
+        for (let oy = -2; oy <= 2; oy += 1) {
+          const c = fitError(A, B, set.fit, s, dx + ox, dy + oy, 3);
+          if (c < best.c) best = { c, ox, oy };
+        }
+      }
+      assert.ok(Math.abs(best.ox) <= 1 && Math.abs(best.oy) <= 1, `${src} sits ${best.ox}, ${best.oy} px off its frame 1: re-pin it as [${s}, ${dx + best.ox}, ${dy + best.oy}] in scripts/cropHerbSprites.mjs`);
+    }
+  }
+});
+t('art: the composite: inside the set\'s region every frame shows frame 1 where it is opaque (the riders and the head don\'t boil); across the region\'s edge over the body no alpha gap and the colour step within 1.5 × frame 1\'s own', () => {
+  for (const name of ['dragon_front.png', 'dragon_back.png']) {
+    const m = M[name];
+    const p = deployed(name);
+    const [cw, ch] = m.cell;
+    const at = (k, x, y) => {
+      const xx = Math.round(x), yy = Math.round(y);
+      if (xx < 0 || yy < 0 || xx >= cw || yy >= ch) return null;
+      const i = (yy * p.width + k * cw + xx) * 4;
+      return p.data.subarray(i, i + 4);
+    };
+    const mask = C.regionMask(m.region, cw, ch);
+    // The edge's points over the body (opaque 3 px on both sides in frame 1 and in the frame) and their normals.
+    const edge = [];
+    m.region.forEach(([ax, ay], e) => {
+      const [bx, by] = m.region[(e + 1) % m.region.length];
+      const L = Math.hypot(bx - ax, by - ay);
+      for (let d = 0; d <= L; d += 1.5) edge.push({ x: ax + ((bx - ax) * d) / L, y: ay + ((by - ay) * d) / L, nx: -(by - ay) / L, ny: (bx - ax) / L });
+    });
+    for (let k = 1; k < H.DRAGON_ART.frames; k += 1) {
+      let same = 0;
+      for (let y = 0; y < ch; y += 1) {
+        for (let x = 0; x < cw; x += 1) {
+          const f = at(0, x, y), g = at(k, x, y);
+          if (mask[y * cw + x] < 0.999 || f[3] < 250) continue;
+          assert.ok(Math.abs(f[0] - g[0]) <= 4 && Math.abs(f[1] - g[1]) <= 4 && Math.abs(f[2] - g[2]) <= 4 && g[3] >= f[3] - 1, `${name} frame ${k + 1} at ${x}, ${y}: not frame 1's pixel`);
+          same += 1;
+        }
+      }
+      assert.ok(same > 2000, `${name} frame ${k + 1}: only ${same} of frame 1's pixels inside the region`);
+      // Where frame 1 is transparent inside the region only a wing may show, never a redrawn rider's ghost (her hair, skin
+      // or clothes: bright or saturated).
+      for (let y = 0; y < ch; y += 1) {
+        for (let x = 0; x < cw; x += 1) {
+          const f = at(0, x, y), g = at(k, x, y);
+          if (mask[y * cw + x] < 0.999 || f[3] > 8 || g[3] < 128) continue;
+          const hi = Math.max(g[0], g[1], g[2]), lo = Math.min(g[0], g[1], g[2]);
+          assert.ok(hi - lo < 55 && (g[0] + g[1] + g[2]) / 3 < 155, // the dragon's grey membrane
+             `${name} frame ${k + 1} at ${x}, ${y}: a rider's ghost (${[...g]})`);
+        }
+      }
+      let step = 0, own = 0, n = 0, gaps = 0, ownGaps = 0;
+      for (const q of edge) {
+        const side = (kk, j) => at(kk, q.x + j * q.nx, q.y + j * q.ny);
+        const ends = [side(k, -3), side(k, 3), side(0, -3), side(0, 3)];
+        if (ends.some((c) => !c || c[3] < 230)) continue;
+        const diff = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+        step += diff(ends[0], ends[1]);
+        own += diff(ends[2], ends[3]);
+        for (let j = -2; j <= 2; j += 1) { gaps += side(k, j)[3] < 128; ownGaps += side(0, j)[3] < 128; }
+        n += 1;
+      }
+      assert.ok(n >= 20, `${name} frame ${k + 1}: only ${n} points of the edge over the body`);
+      assert.ok(step <= 1.5 * own, `${name} frame ${k + 1}: the seam's colour step ${(step / n).toFixed(1)} against frame 1's own ${(own / n).toFixed(1)}`);
+      assert.ok(gaps <= ownGaps + 3, `${name} frame ${k + 1}: ${gaps} transparent pixels on the seam (frame 1 ${ownGaps})`);
+    }
+  }
 });
 
 process.exit(failures ? 1 : 0);
