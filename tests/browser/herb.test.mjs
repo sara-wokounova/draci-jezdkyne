@@ -965,14 +965,12 @@ await check('a skip while loading leaves no ticker listener and no listener of t
     }
     return out;
   };
-  await page.waitForTimeout(1500);
-  const tickerBefore = await page.evaluate(() => window.__vn.stage.app.ticker.count);
   await page.evaluate(() => {
     document.querySelector('#pt-panel').hidden = true;
     const registry = window.__vn.minigames.registry;
     const entry = registry.get('herbSearch');
     registry.set('herbSearch', { ...entry, factory: (context) => {
-      const g = entry.factory(context);
+      const g = (window.__skipped = entry.factory(context));
       const start = g.start.bind(g);
       g.start = () => (window.__started = start());
       return g;
@@ -989,7 +987,13 @@ await check('a skip while loading leaves no ticker listener and no listener of t
   await page.evaluate(() => Promise.resolve(window.__started).catch(() => {}));
   await page.waitForTimeout(300);
   assert.deepEqual(await listeners(), [], 'listeners left by the skipped game');
-  assert.equal(await page.evaluate(() => window.__vn.stage.app.ticker.count), tickerBefore, 'a ticker listener left');
+  // The game's own tick, not a count: the page adds its background's effects tick whenever that picture arrives (on
+  // the live site often after the round has started).
+  assert.equal(await page.evaluate(() => {
+    let n = 0;
+    for (let l = window.__vn.stage.app.ticker._head.next; l; l = l.next) if (l._fn === window.__skipped.tick) n += 1;
+    return n;
+  }), 0, 'a ticker listener left');
   assert.equal(await page.evaluate(() => document.querySelector('.mg-action')), null, 'no button');
 });
 

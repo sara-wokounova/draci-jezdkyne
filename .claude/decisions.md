@@ -1822,3 +1822,23 @@ linked into its copy; 2 more on the trees in its quick run), `tests/mutate/herbB
 copy that ran a mutated script (the strips built without compositing; an edit 60 px off without the region's distance rule:
 each failed its check) or had both tables reordered (the beech and the linden swapped in TREES and TREE.kinds without a
 rebuild: "tree4.png looks like tree_beech2.png").
+
+## D53 — Six of the night search's trees re-rolled, each kind with its own crown (2026-12-23) — Accepted
+Supersedes: D52's "the oak as the style reference" for the trees re-rolled here.
+Decision: six of the eleven trees have new originals, Sára's picks from two variants each (2026-12-23): the first beech
+(B), the second beech (B), the linden (B), the pine (A), the first birch (A) and the alder (A); the two oaks, the two
+spruces and the second birch stay as D52 made them. Same file names, kinds and order (`TREE.kinds`), so no code
+changed: `scripts/cropHerbSprites.mjs` rebuilt `tree3`, `tree4`, `tree5`, `tree8`, `tree9` and `tree11` (every other file
+byte for byte). Their prompts no longer copy the oak: the same style and night references the oak was made from
+(`vily_meadow_iso`, `forest_night_meadow`) and each species' crown in words (the beech's flat layered sprays and silver
+trunk, the linden's dense yellow-green dome, the pine's umbrella of needle tufts on a rust trunk, the birch's hanging
+curtains of fine twigs, the alder's three dark stems with cones and catkins). Runway's GPT Image 2.6 Flare, transparent,
+2K; 140 credits (12 pictures and a set-aside first beech pair).
+Why: Sára (2026-12-22): "regenerate a few trees, especially the leave look mostly the same, but real trees have different
+leaves". D52's prompts asked for "exactly the brushwork, the colours … of the oak", so every tree but the spruces had the
+oak's lobed leaf clumps and the night forest read as one carpet.
+Consequences: the new trees are more muted than the oaks, the spruces and the second birch (still saturated blue at
+night): those may be re-rolled later to match. The second beech came out tall and tiered, close to a fir (Sára's pick).
+The linden is the old linden at Soňa's fire (`LINDEN`). The originals keep their C2PA provenance. For up to ~10 minutes
+after the deploy a cached old tree picture may show (same size and cell: harmless). The review page with the variants
+not used is `C:\tmp\claude\trezalka-art\runB\trees\trees.html` (scratch, served on port 5397).

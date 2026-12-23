@@ -6,7 +6,7 @@ Plain JavaScript + Vite, rendered with PixiJS, deployed to GitHub Pages.
 - Live: https://sara-wokounova.github.io/draci-jezdkyne/
 - Repo: `git@github.com:sara-wokounova/draci-jezdkyne.git`, branch `main`
 - Status: early development. Story is partially written; five minigames exist: the beaver battle, the badger rescue
-  (D45), the wisent's song (D46) and the night search for the silver St John's wort (D50, D51, its art D52; its sounds
+  (D45), the wisent's song (D46) and the night search for the silver St John's wort (D50, D51, its art D52, six trees re-rolled D53; its sounds
   still to pick) in the story, the víly's ditch (D47, D49) on the play-test page only so far.
 
 More docs in this directory (keep them current):

@@ -34,14 +34,14 @@ the 9×6 diamond (`diamondOf`).
 The art is done (D52, run B). To do: the four sounds (`sniff`, `found`, `daze`, `dawn`; all `null`, silent) from Sára's
 picks, `scripts/build-herb-sfx.sh`, `tests/herbSfx.test.mjs`.
 
-### P3 — The night search's broadleaf trees look alike; not tried on a phone (D52, 2026-12-21)
+### P3 — The night search's art not tried on a phone (D52, 2026-12-21)
 Run B's picks are Claude's (the plan's gates were run without her, by the coordinator's instruction; the unused second back
 frame 1 and herb are on the review page, `C:\tmp\claude\trezalka-art\runB\review.html`). Sára saw them (2026-12-22): "trezalka
 is fine", but "regenerate a few trees, especially the leave look mostly the same, but real trees have different leaves":
-the round-crowned broadleaves to be re-rolled with leaves of their own kind. The frame rate on a phone (~650 tree sprites from 11 textures, no culling)
+six trees re-rolled (D53, 2026-12-23); the oaks, the spruces and the second birch stay saturated, to match later if wanted. The frame rate on a phone (~650 tree sprites from 11 textures, no culling)
 is untried: cull the trees outside the view only if it proves slow; eleven tree textures can break Pixi's batches on a GPU
-with 8 texture units (an atlas of the eleven, ~880 × 900, would keep them in one). Six of the eleven trees share a round
-crown (told apart by their trunks: the oaks, the beeches, the linden, the alder), for Sára to judge. The art's hover box
+with 8 texture units (an atlas of the eleven, ~880 × 900, would keep them in one).
+The art's hover box
 is larger than the placeholder's (D52): a press on the riders' heads or a far wingtip on a wisp's glow dazes her (rule 3
 judged by the placeholder's box, so light-edge glints on Těžká snap): to watch in her play-test. The kinds are mixed
 evenly (no groves of one kind); the floor's seamless cross-fade doubles the leaves faintly in its 256 px band (under the
