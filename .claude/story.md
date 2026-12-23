@@ -229,7 +229,7 @@ meadow, a "Jak hrát" card: "Strouha pro víly", a ditch dug from the
   and wired into the story (run A, 2026-12-21: the game, its play-test page `…/playtest/?game=trezalka`,
   `a2_noc`'s and `a2_noc_bludicky`'s lines edited in place, the lose screen, the night given up `a2_noc_rano` (Soňa
   sends the girls home and searches on alone, Sára's "varianta A"), the vědma's warm welcome `vedma_vitani`; all texts by
-  the Fable agent, approved in the plan); its art made after Sára's gate 1 (run B, D52, 2026-12-21: eleven trees of six kinds, the glades, the herb, the dragon's two flaps with Soňa behind Róza), its sounds after her picks. Flagged for Sára in the wisent's texts: `hory_zubr_pomoc` line 1's "chvilku" and the
+  the Fable agent, approved in the plan); its art made after Sára's gate 1 (run B, D52, 2026-12-21: eleven trees of six kinds, the glades, the herb, the dragon's two flaps with Soňa behind Róza; six trees re-rolled, D53), its four sounds her picks (D54, 2026-12-23). Flagged for Sára in the wisent's texts: `hory_zubr_pomoc` line 1's "chvilku" and the
   wisent's own herd (lines 4, 15, pomoc 5 and 8), near the song.
 - Dragons: Róza rides Bezzubka, Emma Běska, Anna Buřinoha (Sára, 2026-11-15).
 - Lunch branch ends with the flooded town (bad ending). Its end-card text was

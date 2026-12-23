@@ -1842,3 +1842,21 @@ night): those may be re-rolled later to match. The second beech came out tall an
 The linden is the old linden at Soňa's fire (`LINDEN`). The originals keep their C2PA provenance. For up to ~10 minutes
 after the deploy a cached old tree picture may show (same size and cell: harmless). The review page with the variants
 not used is `C:\tmp\claude\trezalka-art\runB\trees\trees.html` (scratch, served on port 5397).
+
+## D54 — The night search's four sounds from Sára's picks, at most 25 KB each (2026-12-23) — Accepted
+Supersedes: D51's "the sounds … wait for Sára's picks (all `null`, silent)".
+Decision: `sniff`, `found`, `daze` and `dawn` (`EVENT_SOUNDS`, played on their events since D50) are Runway sound effects,
+three variants each (12 generations, 37 credits; found_c, daze_a and dawn_b re-rolled once), committed as downloaded in
+`art/minigames/herb-search/sfx/variants/`, built by `scripts/build-herb-sfx.sh` (D45's chain: mono, trimmed, cut to the
+plan's lengths, sniff 1 s and the rest 2 s, RMS −14 dBFS by a pinned gain per variant, limited to −1 dBFS, 96 kbps) into
+`public/assets/minigames/herb-search/sfx/`, which `DEFAULTS.sounds` names. Sára's picks (2026-12-23): sniff a, found a,
+daze a, dawn a. Each file is at most 25 KB, not the 20 KB of the other games' sounds.
+Why: Sára ("připrav varianty zvuků pro třezalku", her picks, and "25 KB limit na zvuky je okay"): the daze and the dawn
+are 2 s long (the plan's lengths), and at 96 kbps two seconds take ~23–25 KB; cutting them to 1.5 s would have cut their
+tails.
+Consequences: daze.mp3 is 22.9 KB; the four add ~64 KB to the round's start (never awaited, D29: on slow data the first
+sniff of the first round can be silent). With `night_forest.mp3` under the round (true peak −9.4 dBFS) the limiter's
+ceiling + the music at 75 reach −0.50 dBFS, inside D31's −0.2 rule. Checks: `tests/herbRules.test.mjs` (every sound path a
+file ≤ 25 KB, in git; shown failing with a file missing), `tests/browser/herb.test.mjs` "sounds (D54)" (each event plays
+its file once; it fails with the paths `null`), `tests/herbSfx.test.mjs` (by hand, ffmpeg: the files' format and
+levels, the rebuild byte for byte, the music's headroom).

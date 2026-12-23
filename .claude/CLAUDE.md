@@ -6,8 +6,8 @@ Plain JavaScript + Vite, rendered with PixiJS, deployed to GitHub Pages.
 - Live: https://sara-wokounova.github.io/draci-jezdkyne/
 - Repo: `git@github.com:sara-wokounova/draci-jezdkyne.git`, branch `main`
 - Status: early development. Story is partially written; five minigames exist: the beaver battle, the badger rescue
-  (D45), the wisent's song (D46) and the night search for the silver St John's wort (D50, D51, its art D52, six trees re-rolled D53; its sounds
-  still to pick) in the story, the víly's ditch (D47, D49) on the play-test page only so far.
+  (D45), the wisent's song (D46) and the night search for the silver St John's wort (D50, D51, its art D52, six trees re-rolled D53, its sounds
+  D54) in the story, the víly's ditch (D47, D49) on the play-test page only so far.
 
 More docs in this directory (keep them current):
 
@@ -58,6 +58,8 @@ node tests/browser/herbStory.test.mjs <base url>   # the night search in the sto
 node tests/mutate/herbRules.mutate.mjs         # fail-before for its rules test (D50; quick runs; ART=1 the art's, D52; BANDS=1 the band one; MUTATE_TMP)
 node tests/mutate/herbBrowser.mutate.mjs       # fail-before for its browser checks (D50–D52; its own Vite on PORT, MUTATE_TMP)
 node scripts/cropHerbSprites.mjs               # its art from art/minigames/herb-search/ (D52; prints DRAGON_ART's cell, anchor, stay box and scale)
+node tests/herbSfx.test.mjs                    # its sounds (D54; ffmpeg: levels, ≤ 25 KB, rebuild, night_forest's headroom)
+bash scripts/build-herb-sfx.sh [--measure]     # its sounds from Sára's picks (PICK in the script)
                                                 # (npm test also runs tests/cropBadgerSprites.test.mjs,
                                                 # tests/cropDitchSprites.test.mjs and tests/cropHerbSprites.test.mjs: their art/ guards)
 ```
@@ -218,7 +220,7 @@ public/assets/             backgrounds/, characters/<id>/<id>_<pose>.png, miniga
                            minigames/vily-ditch/ (D47), minigames/herb-search/ (D52),
                            minigames/dragon-attack/sfx/ (the effects, mp3, ≤ 15 KB each; the badger rescue's in
                            minigames/badger-rescue/sfx/, ≤ 20 KB, D45; the wisent song's in minigames/zubr/sfx/,
-                           D46), music/ (mp3, ~3.6–4.8 MB
+                           D46; the night search's in minigames/herb-search/sfx/, ≤ 25 KB, D54), music/ (mp3, ~3.6–4.8 MB
                            each, streamed)
 scripts/removeCheckerboard.mjs   flood-fills light-gray checkerboard to alpha (--enclosed, --glow, --force); --black keys a sheet
                                  painted on black (D30)
@@ -228,6 +230,7 @@ scripts/build-music.sh           the deployed music from art/music/ (9 dB quiete
 scripts/build-sfx.sh             the minigame's sound effects from art/minigames/dragon-attack/sfx/ (D29)
 scripts/build-badger-sfx.sh      the badger rescue's from Sára's picks in art/minigames/badger-rescue/sfx/variants/ (D45)
 scripts/build-zubr-sfx.sh        the wisent song's from Sára's picks in art/minigames/zubr/sfx/variants/ (D46)
+scripts/build-herb-sfx.sh        the night search's from Sára's picks in art/minigames/herb-search/sfx/variants/ (D54)
 scripts/cleanBeavers.mjs         the beaver sheets cut by their own pieces into padded cells (D31; no arguments)
 scripts/reexportCreatures.mjs    a creature's poses on one canvas (D37): node scripts/reexportCreatures.mjs <id>…; reads art/
                                  only, writes public/assets/characters/<id>/ (every pose of the creature together)
@@ -440,7 +443,10 @@ Good to know: conditions inside a scene see that scene's own changes (its `set`/
   (`tests/mutate/herbRules.mutate.mjs` anchors its `ART=1` mutations on the script's rows and herbRules.js's `TREE_KINDS` and
   `DRAGON_ART`: run with `ART=1`, it prints
   ANCHOR when one goes stale). The alternatives not used (a second back frame 1, a second herb) and the game's screenshots are
-  on the review page, `C:\tmp\claude\trezalka-art\runB\review.html` (scratch).
+  on the review page, `C:\tmp\claude\trezalka-art\runB\review.html` (scratch). Its four sounds (D54: `sniff`, `found`,
+  `daze`, `dawn`) are Runway variants in `art/minigames/herb-search/sfx/variants/` (committed as downloaded), built by
+  `bash scripts/build-herb-sfx.sh` (D45's chain; sniff ≤ 1 s, the rest ≤ 2 s, each ≤ 25 KB) into
+  `public/assets/minigames/herb-search/sfx/` from Sára's picks (`PICK`: all a), which `DEFAULTS.sounds` names.
 - The wisent song (D46) needs no new art: `mountain_meadow.png`, `zubr_neutral.png` (its painted misty eyes; the eye and
   nostril points are config, checked on the file by `tests/zubrRules.test.mjs`: a re-exported wisent fails it until
   they are measured again), Róza's story poses (unflipped: they face left) and Bezzubka's fly strip; the stars, the mist,

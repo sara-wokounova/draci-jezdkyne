@@ -916,6 +916,30 @@ await check('the end: a find ("Třezalka: 1 z 3"), the third → Vítězství! w
   assert.equal(await page.textContent('.mg-result-title'), 'Svítá…');
   assert.equal(await page.textContent('.mg-result-hits'), 'Nalezeno: 1 z 3');
 });
+await check('sounds (D54): a sniff, a find, a daze and the dawn each play their own file once', async (page) => {
+  await open(page);
+  await page.evaluate(() => {
+    window.__plays = {};
+    const play = window.Howl.prototype.play;
+    window.Howl.prototype.play = function (...args) {
+      const src = String(this._src);
+      if (src.includes('herb-search/sfx/')) window.__plays[src.split('/').pop()] = (window.__plays[src.split('/').pop()] ?? 0) + 1;
+      return play.apply(this, args);
+    };
+  });
+  await runGame(page, { wisps: 1 });
+  await page.waitForFunction(() => Object.values(window.Howler._howls).filter((h) => String(h._src).includes('herb-search/sfx/') && h.state() === 'loaded').length === 4, null, { timeout: 10000 });
+  await place(page, { x: 1600, y: 900 });
+  await page.keyboard.press('Space');
+  await step(page, 1);
+  await page.evaluate(() => { const g = window.__h.g(); const h = g.state.herbs[0]; Object.assign(g.state.dragon, { x: h.x, y: h.y, vx: 0, vy: 0 }); window.__h.step(1); });
+  await page.evaluate(() => { const g = window.__h.g(); const w = g.state.wisps[0]; Object.assign(g.state.dragon, { x: w.x, y: w.y, vx: 0, vy: 0 }); window.__h.step(1); });
+  const g = await game(page);
+  assert.deepEqual([g.sniffs, g.found, g.dazes], [1, 1, 1], 'the events');
+  await page.evaluate(() => { const s = window.__h.g().state; s.t = s.cfg.time - 0.02; window.__h.step(3); });
+  assert.equal((await game(page)).outcome, 'failure');
+  assert.deepEqual(await page.evaluate(() => window.__plays), { 'sniff.mp3': 1, 'found.mp3': 1, 'daze.mp3': 1, 'dawn.mp3': 1 });
+});
 await check('the lights: a glint shows inside glintRange, not beyond; a herb\'s own sprite only in the light; the pill hidden after the first input', async (page) => {
   await open(page);
   await runGame(page, { wisps: 0 });

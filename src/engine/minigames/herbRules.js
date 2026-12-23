@@ -97,7 +97,8 @@ export const DEFAULTS = {
     clearingStart: `${ART}clearing_start.png`, herb: `${ART}herb.png`,
     dragonFront: `${ART}dragon_front.png`, dragonBack: `${ART}dragon_back.png`,
   },
-  sounds: { sniff: null, found: null, daze: null, dawn: null },
+  // Sára's picks (D54), built by scripts/build-herb-sfx.sh; null in a config: silent.
+  sounds: { sniff: `${ART}sfx/sniff.mp3`, found: `${ART}sfx/found.mp3`, daze: `${ART}sfx/daze.mp3`, dawn: `${ART}sfx/dawn.mp3` },
 };
 
 // ---------------------------------------------------------------- config ---

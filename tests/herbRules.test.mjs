@@ -57,7 +57,7 @@ const SNAPSHOT_COMMON = {
     clearing1: `${ART}clearing1.png`, clearing2: `${ART}clearing2.png`, clearing3: `${ART}clearing3.png`, clearingStart: `${ART}clearing_start.png`,
     herb: `${ART}herb.png`, dragonFront: `${ART}dragon_front.png`, dragonBack: `${ART}dragon_back.png`,
   },
-  sounds: { sniff: null, found: null, daze: null, dawn: null },
+  sounds: { sniff: `${ART}sfx/sniff.mp3`, found: `${ART}sfx/found.mp3`, daze: `${ART}sfx/daze.mp3`, dawn: `${ART}sfx/dawn.mp3` },
 };
 const SNAPSHOT = {
   easy: { level: 'easy', time: 64, wisps: 4, wispsOnWay: 1, lightRadius: 190, glintRange: 400, sniffCooldown: 7, daze: 1.2 },
@@ -570,6 +570,17 @@ t('EVENT_SOUNDS: each a key of DEFAULTS.sounds; the herb\'s protected box covers
   assert.ok(box.x0 <= s.x - H.HERB.w / 2 - 10 && box.x1 >= s.x + H.HERB.w / 2 + 10, 'across');
   assert.ok(box.y0 <= s.y - Math.max(H.HERB.h, H.HERB.glintUp + 10) && box.y1 >= s.y, 'up and down');
   for (const name of Object.values(H.EVENT_SOUNDS)) assert.ok(Object.hasOwn(H.DEFAULTS.sounds, name), name);
+});
+t('sounds: every DEFAULTS.sounds path names a file ≤ 25 KB (D54), in git', () => {
+  const files = Object.entries(H.DEFAULTS.sounds).filter(([, src]) => src !== null).map(([name, src]) => {
+    const f = `public/${src}`;
+    assert.ok(fs.existsSync(`${root}/${f}`), `sounds.${name}: ${f} is missing (bash scripts/build-herb-sfx.sh)`);
+    assert.ok(fs.statSync(`${root}/${f}`).size <= 25 * 1024, `sounds.${name}: ${fs.statSync(`${root}/${f}`).size} bytes`);
+    return f;
+  });
+  if (process.env.NO_GIT === '1') return;
+  const tracked = execFileSync('git', ['-C', root, 'ls-files', ...files], { encoding: 'utf8' }).split('\n').filter(Boolean);
+  for (const f of files) assert.ok(tracked.includes(f), `not in git: ${f}`);
 });
 
 // ----------------------------------------------------------------- balance ---

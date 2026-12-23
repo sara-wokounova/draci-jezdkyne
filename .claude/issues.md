@@ -5,6 +5,18 @@ Severity: **P0** broken for everyone · **P1** blocks play on some setups · **P
 
 ## Open
 
+### P3 — To try with children: tone and difficulty (Sára, 2026-12-23)
+Sára: "zapisuj ty veci, ktere je potreba otestovat na detech, jestli je ton a obtiznost spravne". Her niece's play-tests
+decide; add every new tone or difficulty question here.
+- The víly's ditch: Normální's `wind` 3 and `squeeze` 2 (D49, provisional).
+- The wisent's song: Těžká flawless (D46; one allowed mistake, `mistakes: { hard: 2 }`, is the alternative).
+- The badger rescue: the current's speed-up with the water (× 2 Normální, × 1.8 Těžká, D44).
+- The night search: `time` per level, keyboard and phone play (the balance P3 below).
+- Act 2b/3 (planned; the plan's "To try with children" list, `C:\tmp\claude\plans\act2b-act3.md`): Tesák never
+  appearing after the battle, with Emma's "Mrtví na zavolání nepřicházejí" (Sára: a little harsh, soften later if too
+  much); the Morana ending's fear of famine (frightening enough, not gruesome); Mora's look as phase 3's boss; phase 3's
+  length (2.5–3 minutes) and difficulty. Moved in here as they are built.
+
 ### P3 — The ditch's meadow takes longer to generate since D49 (2026-12-21)
 D49's rules (the winding, the dragons' detour) accept about 1 candidate in 500 on Normální: generation is 4.5–9× slower
 than D47's (~90–130 ms average and up to ~0.75 s at worst on a desktop, ~1.4–3 s on a phone, once per round, the page
@@ -29,10 +41,6 @@ fit and copy the script's output (CLAUDE.md, Assets).
 Sára on gate 1's variant D (`vily_meadow_iso.png`): "it still does not look great, but lets start with it and then we
 can make a better one". Kept for now; a new background must fit `LAYOUT` as D does (the layout guide in D47), since D49
 the 9×6 diamond (`diamondOf`).
-
-### P3 — The night search's sounds are still to make (D50, D51, 2026-12-21)
-The art is done (D52, run B). To do: the four sounds (`sniff`, `found`, `daze`, `dawn`; all `null`, silent) from Sára's
-picks, `scripts/build-herb-sfx.sh`, `tests/herbSfx.test.mjs`.
 
 ### P3 — The night search's art not tried on a phone (D52, 2026-12-21)
 Run B's picks are Claude's (the plan's gates were run without her, by the coordinator's instruction; the unused second back
@@ -334,6 +342,11 @@ the volume: there it can sound for up to ~400 ms. Check that it stays silent els
 `music-race.mjs` "switch while starting".
 
 ## Fixed
+
+### P3 — The night search's sounds were still to make (D50, D51, 2026-12-21) — fixed 2026-12-23 (D54), not yet live
+The four sounds (`sniff`, `found`, `daze`, `dawn`) were `null`, silent. Fix: Sára's picks (all a) built by
+`scripts/build-herb-sfx.sh`, named by `DEFAULTS.sounds`; checks: `tests/herbSfx.test.mjs`, `tests/herbRules.test.mjs`,
+`tests/browser/herb.test.mjs` "sounds (D54)".
 
 ### P2 — The víly meadow background showed a castle and a trampled ring (Sára, 2026-11-19) — fixed 2026-11-19, not yet live
 `vily_meadow.png` (the story's `reka_vily*` scenes) had a castle on the hill top right, against D34 (no castles in the
